@@ -1,0 +1,297 @@
+\section{Protocol}\label{sec:protocol}
+This section gives the changes to TMCP v1~\vcite{} that a reader needs to re-implement TMCP-PQ.
+All other parts stay as in v1.
+A peer that sends none of the new members gets the v1 behaviour byte for byte, and \texttt{v} stays 1.
+No new member goes into an ordinary message.
+The member \texttt{tmcp.stepup} occurs only on a \texttt{tools/call} that needs it.
+
+\subsection{Hybrid key exchange}\label{sec:proto-kem}
+The hello adds \texttt{kem}, a list of KEM names in preference order, and \texttt{ek\_c}.
+The member \texttt{ek\_c} is the ML-KEM-768 encapsulation key of 1184 bytes~\cite{fips203}.
+The names are \texttt{x25519} and \texttt{x25519-mlkem768}, in this order of strength.
+The member \texttt{ek\_c} is present if and only if the list holds the hybrid name.
+
+The server takes the first name of the list.
+For the hybrid, it runs the encapsulation-key check of FIPS~203 and encapsulates.
+It returns the chosen name and the ciphertext \texttt{ct} of 1088 bytes (Fig.~\ref{fig:handshake-pq}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/handshake-pq.pdf}
+\caption{Hybrid handshake of TMCP-PQ. Blue marks what the hybrid KEM adds to TMCP v1. Violet marks the signatures that use the composite scheme when a certificate selects it. The members and the message in the grey area occur only in FULL.}
+\label{fig:handshake-pq}
+\end{figure*}
+
+The key check accepts degenerate keys such as all zeros.
+Such a key makes $ss_{\mathrm{mlkem}}$ public, so that session has only X25519 security.
+Only the client can cause this, because the server signature binds \texttt{ek\_c} to that client's own hello.
+The server cannot detect it.
+
+The transcript $T$ adds \texttt{kem} and \texttt{ct} to the v1 members.
+The hello is part of $T$ and already holds \texttt{kem}, \texttt{ek\_c} and \texttt{epk\_c}.
+So $T$ covers both public shares, the offer and the ciphertext.
+Let $h = H(T)$.
+The session keys come from the two shared secrets in the order of RFC~10024~\cite{rfc10024}:
+\begin{equation*}
+k_{c2s},\,k_{s2c} = \mathrm{HKDF}\bigl(nc\,\|\,ns,\; ss_{\mathrm{mlkem}}\,\|\,ss_{\mathrm{x25519}},\; \mathit{info}\,\|\,h\bigr).
+\end{equation*}
+Each secret has 32 bytes, and \textit{info} is \texttt{tmcp1pq c2s} or \texttt{tmcp1pq s2c}.
+
+This is the two-step key derivation form of SP~800-56C.
+It has the form that SP~800-227 \S4.6.2 approves when one secret comes from an approved KEM~\cite{sp800227}.
+Here ML-KEM is the approved component and comes first, as the approved secret in the concatenation.
+The value $\mathit{info}\,\|\,h$ is the FixedInfo.
+Our prototype uses no validated ML-KEM module, so it is not itself approved (\S\ref{sec:limitations}).
+
+SP~800-227 \S4.6.3 encourages combiners that keep IND-CCA security if one ingredient has it~\cite{sp800227}.
+We do not claim a proof of that property for our combiner.
+We assume that the extract step acts as a dual PRF in its message input.
+The extract step is HMAC-SHA256 keyed by the public salt $nc\,\|\,ns$ over the two secrets.
+RFC~9954 ties its security to this assumption for a similar concatenation of fixed-length secrets in TLS~1.3~\cite{rfc9954}.
+The symbolic model treats HMAC-SHA256 as a random oracle on the pair of secrets.
+
+The binding of $ek$ and $ct$ enters only through $h$ in the expand step.
+We chose this combiner over X-Wing~\cite{xwing}, because it reuses our HKDF and matches a Standards Track RFC.
+X-Wing is an individual draft.
+
+The signed transcript binds the public values.
+This answers two known failures.
+PQXDH had a re-encapsulation issue with an unbound encapsulation key, which formal verification found~\cite{bhargavan2024pqxdh}.
+For a malformed private key, ML-KEM does not bind the shared secret to the ciphertext or to the public key~\cite{schmieg2024}.
+
+We argue that the transcript binding answers both failures, because $ek$ and $ct$ are in $T$ and $h$ is in the key derivation.
+We do not show it.
+The models use an ideal KEM, which binds the secret to the key and the ciphertext by construction.
+So they cannot find a MAL-BIND failure of ML-KEM.
+The client also stores the decapsulation key in its 64-byte seed form, which Schmieg notes avoids malformed expanded keys.
+The API drops the seed after the handshake returns, and the prototype does not zeroize it.
+
+The client checks that the server offered the chosen name and that \texttt{ct} has 1088 bytes.
+Then it decapsulates.
+FIPS~203 specifies implicit rejection, so a modified \texttt{ct} gives a different key.
+
+After \texttt{finish}, the client compares the KEM with its KEM pin.
+A reply with a weaker KEM from a pinned server is an error in the strict and prompt modes.
+The permissive mode reports it as a notice.
+An entry point that cannot return notices reports the downgrade as an error, so a downgrade is never silent (T4).
+
+The pin is trust on first use.
+A client accepts a classical reply to a hybrid offer from a server that it has not pinned.
+So first contact has no downgrade protection.
+
+One result comes from the symbolic model of LITE.
+In LITE the client has no certificate, so the model names a client by its public values.
+When the attacker holds all X25519 secrets, it can reuse an honest \texttt{epk\_c} with its own \texttt{ek\_c}.
+It then knows both secrets and can forge the client MAC.
+No honest client takes part in that session, because its hello and $T$ differ.
+
+So under an X25519 break, the pair (\texttt{epk\_c}, \texttt{ek\_c}) names an anonymous LITE client.
+The value \texttt{epk\_c} alone does not (\S\ref{sec:eval-proof}).
+
+\subsection{Composite signatures}\label{sec:proto-sig}
+A capability certificate and an identity certificate get an optional member \texttt{alg}.
+It is \texttt{ed25519} when absent, or \texttt{mldsa65-ed25519}.
+For the composite scheme, the public key is the ML-DSA-65 key of 1952 bytes followed by the Ed25519 key.
+The identifier covers these bytes.
+For a message $m$, we follow RFC~10073~\cite{rfc10073} and its algorithm \texttt{id-MLDSA65-Ed25519-SHA512} (\S6).
+The signed value is
+\begin{equation*}
+\begin{split}
+M' = {}&\mathit{Prefix}\,\|\,\mathit{Label}\,\|\,\mathrm{len}(\mathit{ctx})\\
+&\|\,\mathit{ctx}\,\|\,\mathrm{SHA\text{-}512}(m).
+\end{split}
+\end{equation*}
+
+The prefix is \texttt{Composite\allowbreak Algorithm\allowbreak Signatures2025}.
+The label is \texttt{COMPSIG-MLDSA65-Ed25519-SHA512}.
+The length of $\mathit{ctx}$ is one byte, and $\mathit{ctx}$ is empty here.
+The RFC has no randomizer in $M'$ (\S2.2).
+
+ML-DSA-65 signs $M'$ with the label as its context, and Ed25519 signs $M'$ (\S3.2).
+The signature is the ML-DSA-65 signature of 3309 bytes~\cite{fips204} followed by the 64-byte Ed25519 signature.
+So it has 3373 bytes, and the public key has $1952+32=1984$ bytes (RFC~10073, Table~6).
+Our implementation verifies the RFC test vector for this algorithm, taken from the lamps-wg repository at commit f0627ab and not from the RFC text.
+The verifier checks both parts.
+
+The Ed25519 half uses the strict verification of the library.
+It rejects some signatures that the verification equations of RFC~8032 permit.
+So another implementation of RFC~10073 may accept a signature that ours rejects.
+
+A composite key never signs with one part alone.
+We do not use X.509 or object identifiers.
+
+Every signature that a certificate key makes uses the \texttt{alg} of that certificate.
+So the server signature and the tool records follow the capability certificate.
+The client signature follows the agent certificate, and the delegation token follows the user certificate.
+A certificate follows the algorithm of its issuer key.
+
+A composite certificate cannot become an Ed25519 certificate for the same subject.
+The identifier of a key is the hash of its public key bytes.
+A composite key has 1984 bytes and an Ed25519 key has 32, so the two keys have different identifiers.
+A pin or a registration for one form does not match the other form.
+This argument does not cover a trust store that still holds an Ed25519 issuer key (\S\ref{sec:limitations}).
+
+Validator votes, audit entries, revocations, audit anchors and tree heads keep their signatures, because their keys are not certificate keys.
+These evidence keys stay Ed25519 by design, so a quantum attacker that recovers them can forge these objects retroactively (T3).
+We measure the cost of composite signatures for them only (\S\ref{sec:eval-sig}).
+The full PQ configuration needs the composite algorithm on the CA or registry key, the capability certificate and, in FULL, the agent and user certificates.
+
+RFC~10073 forbids the reuse of a component key between a composite key and a non-composite key, and between two composite keys (\S3.1, \S5.3).
+We enforce this rule for the pairs of keys that the server compares.
+The server refuses a subject that shares a component with its issuer as self-signed.
+It refuses an agent certificate that shares a component with the user certificate as self-delegation.
+Without this check, the shared component hides a self-delegation from the identifier check.
+
+\subsection{Wallet step-up}\label{sec:proto-stepup}
+The user identity certificate gets an optional member \texttt{wallet}, a CAIP-10 account identifier~\cite{caip10}.
+The namespace is \texttt{eip155} or \texttt{solana}, as named by CAIP-2~\cite{caip2}.
+The registry signs the member with the rest of the certificate.
+A step-up is valid only for this account, and a user without the member cannot step up.
+How the registry checks control of the wallet is outside the protocol.
+
+\emph{Delegation step-up.}
+The FULL hello may carry \texttt{deleg\_stepup}, which holds a type, an issue time and a signature.
+The wallet signs a sign-in message of CAIP-122~\cite{caip122}.
+The message has the ERC-4361 text form for \texttt{eip155}~\cite{erc4361} and the CAIP-122 Solana text form for \texttt{solana}.
+Nobody sends the message.
+Both sides build it from the handshake and the token, and the server checks the signature over its own rebuilt bytes.
+
+So the server has no parser for signed text, and a wallet that reformats the message makes the signature fail.
+
+The domain is the server identifier, and the nonce is the hex of the client nonce.
+The statement lists the delegated tool names, and the resource is a URN of the hash of the token.
+The builder refuses agent and scope names with characters outside the statement characters of ERC-4361, so no line break enters the message.
+It also refuses dates from the year 10000 on.
+The wallet shows this message as a normal sign-in.
+So the user sees a sign-in prompt and not a delegation of tools.
+
+On Solana, a wallet that offers a sign-in API builds the message itself from structured fields.
+The prototype signs the text bytes that the host builds.
+The delegation step-up approves the token for its whole lifetime.
+The agent picks the field \texttt{nc}, so it gives no freshness.
+A compromised agent can replay the token and the step-up in a later handshake until the token expires (scenario A19).
+
+\emph{Call step-up.}
+A \texttt{tools/call} may carry \texttt{tmcp.stepup} with the encoding, a nonce, an expiry and a signature.
+It is inside the \texttt{tmcp} object, so the message MAC covers it.
+Nobody sends the signed body.
+Both sides build it:
+\begin{equation*}
+\begin{split}
+\mathit{StepUp} = \{&\texttt{t}: \texttt{tmcp1/stepup},\ \mathit{account},\ \mathit{chain},\ \mathit{sid},\ \mathit{ctx},\\
+&\mathit{server},\ \mathit{tool},\ \mathit{args},\ \mathit{nonce},\ \mathit{exp},\ \mathit{text}\}.
+\end{split}
+\end{equation*}
+Here $\mathit{args}$ is the hash of the canonical form of the call arguments, and an absent member counts as an empty object.
+The host always sends the arguments member, so the body covers the exact arguments that the handler receives.
+
+The member $\mathit{text}$ is a line that the host builds from the call.
+It names the tool, the full 32-character server identifier, the first 16 characters of the argument hash and the expiry time.
+A prefix of 8 characters of the identifier takes about $2^{32}$ key generations to match, so we show all of it.
+The text omits the account and the chain, but the body signs both.
+It does not show the arguments, so the user has no readable view of them.
+
+The builder writes each character of the tool name and the server identifier as an escape of the form \texttt{\textbackslash u\{XXXX\}}.
+This applies to every character outside printable ASCII, and to the double quote and the backslash.
+So control, bidirectional and zero-width characters cannot change what the wallet shows.
+EIP-712 did not make the Bybit transaction human-verifiable~\cite{tob7730}, so we keep the text short and deterministic.
+
+When the decision holds the obligation \texttt{wallet\_stepup}, the server checks a call in this order, after the v1 checks and the policy point.
+It checks that a step-up is present and that the encoding fits the namespace of the wallet.
+It checks that the expiry is in the future and at most 300 seconds ahead.
+Then it checks the form of the nonce, the signature, and that the nonce is new in this session.
+
+The server keeps a nonce until its expiry, with at most 1000 live nonces per session.
+It also keeps the highest time it has seen.
+It refuses a step-up checked at a lower time, so a pruned nonce cannot return while it is live.
+The server audits a failure as a denial, and it ignores a step-up on a call whose decision has no such obligation.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/stepup-flow.pdf}
+\caption{Wallet step-up. The delegation step-up happens at the handshake. For a risky call, the host sends the step-up body to the wallet. The server rebuilds the body from the call it received before it checks the signature. Amber marks the wallet.}
+\label{fig:stepup-flow}
+\end{figure*}
+
+Table~\ref{tab:enc} lists the four encodings.
+They are the only chain-specific part.
+
+\begin{table}[t]
+\caption{Step-up encodings. The wallet signs the bytes in the third column.}
+\label{tab:enc}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\columnwidth}>{\raggedright\arraybackslash}p{0.15\columnwidth}>{\raggedright\arraybackslash}p{0.28\columnwidth}>{\raggedright\arraybackslash}p{0.26\columnwidth}@{}}
+\toprule
+\texttt{enc} & Account & Signed bytes & Server check\\
+\midrule
+\texttt{eip712} & \texttt{eip155}, key & EIP-712 hash~\cite{eip712}, domain name \texttt{TMCP}, version 1, chain id & recover the signer, compare with the account\\
+\texttt{eip1271} & \texttt{eip155}, contract & same EIP-712 hash & \texttt{is\-Valid\-Signature}~\cite{erc1271} through a verifier\\
+\texttt{sol-ocm1} & \texttt{solana} & off-chain message v1~\cite{solocm} with the account as signer & Ed25519 strict check\\
+\texttt{sol-raw} & \texttt{solana} & raw message: the line \texttt{TMCP step-up v1}, a newline, the content & Ed25519 strict check\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The EIP-712 type is \texttt{TmcpStepUp} with the members \texttt{account}, \texttt{sid}, \texttt{ctx}, \texttt{server}, \texttt{tool}, \texttt{args}, \texttt{nonce}, \texttt{exp} and \texttt{text}.
+The account is a member because \texttt{isValidSignature} checks only the hash and the signature.
+Without it, two contract wallets with the same owner key would accept the same step-up (scenario A15).
+The Solana content is \texttt{text}, a newline and the canonical body.
+
+The raw encoding exists because no source that we read states that a wallet ships the off-chain message feature.
+Raw message signatures are the widely supported path~\cite{solocm}.
+
+The off-chain message format starts with the byte \texttt{0xff}.
+Solana reserves transaction version 127, so bytes with this prefix are never a transaction~\cite{solocm}.
+So the signed bytes of \texttt{sol-ocm1} are not a transaction.
+We make no such claim for \texttt{sol-raw} and for the Solana delegation text.
+A wallet signs both through its raw-message API.
+We do not show that the prefix \texttt{TMCP step-up v1} or the CAIP-122 text can never parse as a transaction.
+
+For \texttt{eip1271}, the server reads chain state through a verifier that the host supplies.
+In a deployment this is one \texttt{eth\_call} to an RPC endpoint.
+That endpoint is a trusted party, because we have no state proofs (\S\ref{sec:limitations}).
+
+The new policy obligation \texttt{wallet\_stepup} stands next to \texttt{audit} and \texttt{user\_confirm}.
+The server flag \texttt{require\_deleg\_stepup} makes the server require the delegation step-up, and it is off by default.
+The host does not check step-ups.
+It obtains them from the wallet, and it learns that one is necessary from the error \texttt{StepUpRequired}.
+Only the server policy asks for a step-up.
+So each stepped-up call costs one refused call, one audit entry of the kind \texttt{deny}, one more round trip and one wallet prompt.
+
+\subsection{Code Mode profile}\label{sec:codemode}
+In Code Mode, a model writes code against a typed tool API, and the code runs in an isolate.
+The code reaches tools only through bindings, and a supervisor adds the credentials~\cite{codemode2025}.
+The Cloudflare documentation for a Code Mode server states that the server gives no durable approval per upstream call.
+It states that authorization belongs in the handler or the host callback~\cite{cfcodemodedocs}.
+The profile has five rules and adds no wire member (Fig.~\ref{fig:codemode}).
+
+\begin{itemize}
+\item \textbf{CM1, placement.} The TMCP host holds the session keys, MACs, records, pins, policy point, labels and step-up. It runs in the supervisor at the bindings. Generated code never holds a TMCP key or a step-up signature. Each binding call is one \texttt{tools/call}.
+
+\item \textbf{CM2, stubs from verified records.} The host builds the typed API only from tool definitions that pass the record check of v1. A definition that does not match its record, or that differs from its pin, never becomes a stub.
+The host also drops a definition that the check accepts only with a notice.
+A definition without a record becomes a stub only if the mode allows it.
+Strict refuses it, Prompt asks the user, and Permissive pins it.
+
+CM2 stops substitution and silent change.
+It does not stop a poisoned description that the registered server signed itself (\S\ref{sec:limitations}).
+It reuses the v1 record check, so a v1 host that applied that check to a tool list would refuse the same definitions.
+
+\item \textbf{CM3, labels as in v1.} The host cannot see the data flow between calls inside generated code. The v1 host already attaches the labels of all results it has read to every later call. So the rule is conservative in Code Mode: every later call carries the labels of all results read through this host. TMCP-PQ adds no taint mechanism.
+
+We test the rule and do not prove it. It covers only flows through TMCP calls of one host, during one host lifetime, with an honest host and honest output levels in the records. After one secret read, Strict mode blocks every later cross-server call, and Prompt mode asks for each one.
+
+\item \textbf{CM4, step-up binds the generated call.} When a call needs a step-up, the binding stops the run until the wallet signs the step-up for that tool and those arguments. The signature covers the exact call that the code makes, and not what the model said it would do. Whether the user understood the arguments of that call is out of scope (\S\ref{sec:design}).
+
+\item \textbf{CM5, limit.} Server-side Code Mode offers an \texttt{execute} tool, with a \texttt{search} tool~\cite{codemodemcp2026}. With it, TMCP pins and authorizes only \texttt{execute} and not the API behind it.
+\end{itemize}
+
+We rejected the computation of MACs inside the sandbox, because it puts keys into model-written code.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/codemode-placement.pdf}
+\caption{TMCP in Code Mode. The sandbox holds generated code and typed stubs. The supervisor holds the TMCP host and all keys. It asks the wallet for a step-up on a risky call.}
+\label{fig:codemode}
+\end{figure*}

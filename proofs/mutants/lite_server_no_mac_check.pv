@@ -1,0 +1,170 @@
+(* MUTANT server_no_mac_check: server does not verify the c2s MAC.
+   EXPECT-FALSE: event(ServerAccept *)
+
+(* TMCP LITE handshake and record layer (spec section 5 LITE, section 4, P1).
+   Dolev-Yao attacker owns the network (public channel c), runs unboundedly many
+   sessions, and learns the signing key and certificate of other (compromised)
+   servers.  The client is anonymous in LITE: only the server authenticates.
+
+   NOT modelled (covered by V3 or by proptests, not by this file):
+   - the +-30 s timestamp window (ts field);
+   - the 1000-entry nonce window: ProVerif cannot express a consumed-once cache,
+     so each session accepts at most ONE message per direction (the non-replicated
+     receivers below).  Injectivity then proves a replayed message is not accepted
+     in another session (sid is bound to the transcript) nor twice in one;
+     replay inside a session beyond the first message is a proptest (replay.rs);
+   - cert expiry and revocation (V3), advertised capabilities subset check,
+     tool records, rug-pull pins;
+   - pinned-tier comparison; the tier choice is a function of tiers_offered;
+   - JSON canonicalisation, message ids / method names, payload content (m is attacker chosen);
+   - FULL tier (identity, delegation, ctx): see full.pv;
+   - LITE/FULL transcript separation under one server key is not modelled (each model has one
+   tier); in the code the "ext" member and the tier in T separate them, and Rust tests pin it
+   (full_reply_rewritten_to_lite_fails_closed_at_sig_s,
+   lite_reply_rewritten_to_full_fails_closed_at_sig_s and
+   lite_path_signature_never_verifies_as_full_and_back in
+   crates/tmcp-proto/src/full/handshake.rs);
+   - sig_s is untagged here, while the code signs typed_bytes({h}, TAG_HS): sound in
+     the model because each key signs one message type; the hello field v (version)
+     is not in the modelled T;
+   - the tier/offer agreement proof uses an abstract choose(offered); tier pinning is not modelled;
+   - the 128-bit truncation of sid (h[0..16] in the code): the model treats sid as the
+     full hash h(T), i.e. collision resistance of the truncation is assumed (2^64).
+     Authentication does not rest on the truncation: the keys bind the full h, so a sid
+     collision between sessions with different h only clashes session lookup and event
+     labels; the MACs still fail across sessions.  Birthday bound 2^64 over all sessions;
+     hitting one given session's sid is 2^128;
+   - HKDF internals (two independent one-way functions), DH group details
+     (equation exp(exp(g,x),y) = exp(exp(g,y),x) only), side channels.
+
+   Session keys are transcript-bound, h = H(T) = sid:
+   kc2s/ks2c (direction = function symbol) take (nc, ns, h): salt nc||ns and info h
+   merged into one argument; the input key is dh.
+
+   Design note: either binding alone keeps all 7 queries true: sid in every MAC, or h in
+   the KDF info.  Each is defence in depth for the other.
+   mutants/lite_no_transcript_binding.pv removes both and breaks ServerAccept (unknown
+   key-share through a compromised server B).
+   Per spec section 4, origin appears only on sampling requests, not on normal
+   responses or c2s messages.  *)
+
+free c: channel.
+const g: bitstring.
+free c2s, s2c, idS, idB, caps: bitstring.
+free ts1, ts2: bitstring [private].   (* secrecy witnesses *)
+free skI, skS: bitstring [private].   (* issuer key, honest server key *)
+
+(* primitives *)
+fun exp(bitstring, bitstring): bitstring.
+equation forall x: bitstring, y: bitstring; exp(exp(g, x), y) = exp(exp(g, y), x).
+fun h(bitstring): bitstring.
+fun mac(bitstring, bitstring): bitstring.
+fun kc2s(bitstring, bitstring): bitstring.
+fun ks2c(bitstring, bitstring): bitstring.
+fun pk(bitstring): bitstring.
+fun sign(bitstring, bitstring): bitstring.
+fun checksign(bitstring, bitstring): bitstring
+  reduc forall m: bitstring, k: bitstring; checksign(sign(m, k), pk(k)) = m.
+fun senc(bitstring, bitstring): bitstring.
+fun sdec(bitstring, bitstring): bitstring
+  reduc forall x: bitstring, k: bitstring; sdec(senc(x, k), k) = x.
+fun choose(bitstring): bitstring.     (* server tier policy: tiers_offered -> tier *)
+
+
+event HonestEpk(bitstring).
+event ServerChose(bitstring, bitstring, bitstring).
+event ClientFinish(bitstring, bitstring, bitstring).
+event ServerSend(bitstring, bitstring, bitstring, bitstring).
+event ServerSendSampling(bitstring, bitstring).
+event ClientAccept(bitstring, bitstring, bitstring, bitstring).
+event ClientAcceptSampling(bitstring, bitstring, bitstring).
+event ClientSend(bitstring, bitstring, bitstring).
+event ServerAccept(bitstring, bitstring, bitstring, bitstring).
+
+(* 1. key secrecy for sessions of a client with the honest server *)
+query attacker(ts1).
+query attacker(ts2).
+(* 2. injective message authentication, both directions *)
+query sid: bitstring, n: bitstring, m: bitstring;
+  inj-event(ClientAccept(idS, sid, n, m)) ==> inj-event(ServerSend(idS, sid, n, m)).
+(* server accept: only for sessions whose hello came from an honest client
+   (the client is anonymous, so the attacker can be a client itself) *)
+query sid: bitstring, m: bitstring, e: bitstring;
+  event(ServerAccept(idS, sid, m, e)) && event(HonestEpk(e)) ==> event(ClientSend(idS, sid, m)).
+(* 3. origin authenticity of s2c (sampling) messages *)
+query s: bitstring, o: bitstring, p: bitstring;
+  event(ClientAcceptSampling(s, o, p)) ==> (o = s && event(ServerSendSampling(s, p))) || s <> idS.
+query s: bitstring, o: bitstring, p: bitstring;
+  event(ClientAcceptSampling(s, o, p)) ==> o = s.
+(* 4. tier/offer agreement *)
+query t: bitstring, o: bitstring;
+  event(ClientFinish(idS, t, o)) ==> event(ServerChose(idS, t, o)).
+
+let Server() =
+  in(c, (nc: bitstring, epkc: bitstring, offered: bitstring));
+  let tier = choose(offered) in
+  new ns: bitstring;
+  new xs: bitstring;
+  let epks = exp(g, xs) in
+  let cert = sign((idS, pk(skS), caps), skI) in
+  let T = (nc, epkc, offered, tier, ns, epks, h(cert)) in
+  let sigs = sign(h(T), skS) in
+  event ServerChose(idS, tier, offered);
+  out(c, (cert, tier, ns, epks, sigs));
+  let dh = exp(epkc, xs) in
+  let sid = h(T) in
+  let k1 = kc2s(dh, (nc, ns, sid)) in
+  let k2 = ks2c(dh, (nc, ns, sid)) in
+  ( !( in(c, m: bitstring);        (* normal response: no origin field *)
+       new n: bitstring;
+       event ServerSend(idS, sid, n, m);
+       out(c, (sid, s2c, n, m, mac(k2, (sid, s2c, n, m)))) )
+  | !( in(c, p: bitstring);        (* sampling/createMessage request: origin field *)
+       new n: bitstring;
+       event ServerSendSampling(idS, p);
+       out(c, (sid, s2c, n, p, idS, mac(k2, (sid, s2c, n, p, idS)))) )
+  | ( in(c, (sid2: bitstring, d: bitstring, n2: bitstring, m2: bitstring, t2: bitstring));
+       if sid2 = sid && d = c2s then
+       event ServerAccept(idS, sid2, m2, epkc) ) ).
+
+let Client() =
+  in(c, (expected: bitstring, offered: bitstring));
+  new nc: bitstring;
+  new xc: bitstring;
+  let epkc = exp(g, xc) in
+  event HonestEpk(epkc);
+  out(c, (nc, epkc, offered));
+  in(c, (cert: bitstring, tier: bitstring, ns: bitstring, epks: bitstring, sigs: bitstring));
+  let (=expected, pks: bitstring, cp: bitstring) = checksign(cert, pk(skI)) in
+  let T = (nc, epkc, offered, tier, ns, epks, h(cert)) in
+  if checksign(sigs, pks) = h(T) then
+  let dh = exp(epks, xc) in
+  let sid = h(T) in
+  let k1 = kc2s(dh, (nc, ns, sid)) in
+  let k2 = ks2c(dh, (nc, ns, sid)) in
+  event ClientFinish(expected, tier, offered);
+  ( ( if expected = idS then out(c, (senc(ts1, k1), senc(ts2, k2))) )
+  | !( in(c, m: bitstring);
+       new n: bitstring;
+       event ClientSend(expected, sid, m);
+       out(c, (sid, c2s, n, m, mac(k1, (sid, c2s, n, m)))) )
+  | ( in(c, (sid2: bitstring, d: bitstring, n2: bitstring, m2: bitstring, t2: bitstring));
+       if sid2 = sid && d = s2c && t2 = mac(k2, (sid2, d, n2, m2)) then
+       event ClientAccept(expected, sid2, n2, m2) )
+  | ( in(c, (sid2: bitstring, d: bitstring, n2: bitstring, p2: bitstring, o: bitstring, t2: bitstring));
+       if sid2 = sid && d = s2c && o = expected && t2 = mac(k2, (sid2, d, n2, p2, o)) then
+       event ClientAcceptSampling(expected, o, p2) ) ).
+
+(* compromised server idB: its key and issuer-signed cert are public *)
+let Compromised() =
+  new skB: bitstring;
+  out(c, (idB, skB, sign((idB, pk(skB), caps), skI))).
+
+process
+  out(c, (pk(skI), pk(skS)));
+  ( !Server() | !Client() | !Compromised() )
+
+(* Non-vacuity variant (not a query file; verified by hand, result in report):
+   in Server, replace the s2c macs by the nonce n and in Client drop the
+   "t2 = mac(k2, ...)" checks.  Then queries 2 and 3 become false:
+   the attacker injects any s2c tuple that the client accepts. *)

@@ -1,0 +1,61 @@
+# ASD-STE100 allow-list for scripts/ste_check.py.
+# Line format: <rule> <phrase>  # <reason>
+# Rules: ing, passive, phrasal, semicolon, complex. Case-insensitive, word boundaries,
+# any whitespace run matches one space. A matched span is exempt for that rule only.
+
+# == shared ==
+ing encoding  # technical noun: canonical byte encoding of a record
+ing binding  # technical noun: key derivation binding, transcript binding
+ing string  # technical noun: byte string
+ing during  # preposition, not a verb form
+ing nothing  # pronoun, not a verb form
+ing conflicting headers  # technical term: plural of the entry above
+ing tool poisoning  # attack name from the MCP threat literature
+ing semantic poisoning  # attack name: poisoning by a registered publisher
+
+# == ledger ==
+ing conflicting final headers  # technical term: two final headers for one height (pinned wording)
+passive is unsigned  # state participle: a consistency proof carries no signature
+
+# == discussion ==
+passive is unsigned  # state participle: a consistency proof carries no signature
+
+# == conclusion ==
+ing conflicting final headers  # technical term: two final headers for one height
+ing audit tampering  # attack name (A9), technical noun
+
+# == formal ==
+ing mutation testing  # technical noun: subsection title, test method
+ing tier pinning  # technical noun: protocol feature (pin)
+
+# == threat ==
+passive is trusted  # state participle: trust assumption about the host
+
+# == abstract ==
+ing tier pinning  # technical noun: protocol feature (abstract)
+
+# == eval ==
+passive is flagged  # outcome label of an attack scenario (flagged, not blocked)
+
+# == impl ==
+
+# == background ==
+ing sampling  # technical noun: MCP feature where a server asks the client for a model completion
+ing self-certifying server identifiers  # technical term: identifier derived from the server key
+ing taint tracking  # technical noun: name of the MCPShield mechanism
+ing witness cosigning  # technical noun: name of the CoSi scheme
+phrasal anchors a log in  # false positive: "in Bitcoin" is a prepositional phrase
+
+# == design ==
+passive is not revoked  # state participle: revocation status of the server
+ing floating-point  # technical noun: IEEE number type, the term the canon rule bans
+ing self-certifying  # technical term: an identity code that certifies its own key
+
+# == intro ==
+ing meaning  # noun, not a verb form
+passive is not formally verified  # agent unknown: nobody verified AttestMCP; the pin in test_sections_w2.py keeps this wording
+
+# == pq ==
+ing X-Wing  # technical name: hybrid KEM draft of Connolly et al.
+ing authenticated sequencing  # technical term quoted from the CA-MCPQ abstract
+ing shopping agents  # attack target named in the Whisper paper (AP2 shopping agents)

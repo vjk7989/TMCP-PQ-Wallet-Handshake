@@ -1,0 +1,28 @@
+[package]
+name = "tmcp-eval"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+tmcp-core.workspace = true
+tmcp-proto = { workspace = true, features = ["adversary"] }
+tmcp-ledger.workspace = true
+rand.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+k256.workspace = true
+sha3.workspace = true
+bs58.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+proptest.workspace = true
+
+[[bench]]
+name = "msg_overhead"
+harness = false
+
+[[bench]]
+name = "pq_cost"
+harness = false

@@ -1,0 +1,192 @@
+(* MUTANT full_ctx_unbound: H(ctx) dropped from BOTH sig_c (signs H(T) only) and the c2s MAC
+   EXPECT-FALSE: ==> event(ClientSendCall *)
+(* TMCP FULL handshake (spec section 5 FULL, section 10 P2): LITE plus mutual
+   authentication with identity certs, a user->agent delegation and a context
+   hash bound into every c2s MAC.
+   Dolev-Yao attacker owns the network, runs unboundedly many sessions, and
+   holds the keys (and valid registry certs) of a compromised user U2, a
+   compromised agent A2 and a compromised server B.  Honest: registry, user U,
+   agent A, server S.
+   Flow: hello (nc, epk_c, certA, certU, delegation) -> server reply
+   (certS, ns, epk_s, sig_s) -> finish (ctx, sig_c) -> MAC'd calls (c2s) and
+   MAC'd responses (s2c).
+   ONE transcript, as in the code: T = (nc, epk_c, ns, epk_s, H(certS), ext),
+   ext = H((certA, certU, delegation, certS)); h = H(T); sid = h.
+   sig_s = Sign(skS, (tag_hs, h)); sig_c = Sign(skA, (tag_fin, H((h, H(ctx)))));
+   ctx = (sid, U, A, H(delegation), risk); session keys kdf(salt, dh, (dir, h))
+   with salt = (nc, ns); every c2s/s2c MAC covers (sid, dir, nonce, m, H(ctx)).
+
+   certS stands for BOTH the capability cert and the server identity cert: the
+   code requires their keys to be equal (m12), so one cert models both.  Tool
+   records and tiers are not modelled; the 128-bit sid truncation of the code
+   is not modelled (sid = h).
+
+   Context binding: ctx is bound twice, by sig_c and by the c2s/s2c MACs.  Either
+   alone keeps query 3 (context binding of calls); sig_c is needed for query 2.
+   Agent binding: sig_s covers ext, hence the agent cert, user cert, delegation
+   and server cert the server saw (query 5b and the agent-binding of query 1).
+
+   NOT modelled: cert/delegation expiry and revocation (V3), risk and policy
+   evaluation, taint labels, audit (proptests), the timestamp window and the
+   nonce cache (each session accepts at most one finish and one call per
+   receiver, as in lite.pv), tier negotiation/downgrade (lite.pv), delegation
+   scope contents and delegation chains longer than one token, the honest
+   agent's own validation of the user's delegation, tool records, JSON encoding.
+   Also not modelled: (a) the capability cert and server_identity are one term
+   (certS); the code has two objects whose keys must match (m12), so a
+   server_identity swap with the same key is not modelled; (b) lite_hello fields
+   other than nc and epk_c, the tier, and ht (tool records) are not in the
+   modelled T; (c) the HKDF info binding to h (m15) is defence in depth only in
+   this model: keys already come from ephemerals authenticated by sig_s (see
+   mutants/vacuous_kdf_no_h.pv); (d) signature tags are not exercised: each key
+   signs one message type.
+   Also not modelled: LITE/FULL transcript separation under one server key is not modelled (each model has one
+   tier); in the code the "ext" member and the tier in T separate them, and Rust tests pin it
+   (full_reply_rewritten_to_lite_fails_closed_at_sig_s,
+   lite_reply_rewritten_to_full_fails_closed_at_sig_s and
+   lite_path_signature_never_verifies_as_full_and_back in
+   crates/tmcp-proto/src/full/handshake.rs);
+   the client check that the advertised capabilities are a subset of the cap cert.
+   Identity ids are names bound by the typed registry cert (tag, id, pk), not
+   id = H(pk); the registry signs every cert kind (user, agent, server). *)
+
+free c: channel.
+const g: bitstring.
+free c2s, s2c, tagHS, tagFin, tagU, tagA, tagS, idU, idA, idS, idU2, idA2, idB, scope: bitstring.
+free ts1, ts2, ts3: bitstring [private].
+free skR, skU, skA, skS: bitstring [private].
+free skU2, skA2, skB: bitstring.              (* compromised keys *)
+
+fun exp(bitstring, bitstring): bitstring.
+equation forall x: bitstring, y: bitstring; exp(exp(g, x), y) = exp(exp(g, y), x).
+fun h(bitstring): bitstring.
+fun mac(bitstring, bitstring): bitstring.
+fun kc2s(bitstring, bitstring): bitstring.
+fun ks2c(bitstring, bitstring): bitstring.
+fun pk(bitstring): bitstring.
+fun sign(bitstring, bitstring): bitstring.
+fun checksign(bitstring, bitstring): bitstring
+  reduc forall m: bitstring, k: bitstring; checksign(sign(m, k), pk(k)) = m.
+fun senc(bitstring, bitstring): bitstring.
+fun sdec(bitstring, bitstring): bitstring
+  reduc forall x: bitstring, k: bitstring; sdec(senc(x, k), k) = x.
+
+event UserDelegated(bitstring, bitstring).
+event ServerRunning(bitstring, bitstring, bitstring).
+event ClientFinish(bitstring, bitstring, bitstring).
+event ClientFinishCtx(bitstring, bitstring, bitstring, bitstring).
+event ServerAcceptAgent(bitstring, bitstring, bitstring, bitstring).
+event ClientSendCall(bitstring, bitstring, bitstring).
+event ServerAcceptCall(bitstring, bitstring, bitstring).
+event ServerSendS2C(bitstring, bitstring, bitstring).
+event ClientAcceptS2C(bitstring, bitstring, bitstring).
+
+(* 4. session key secrecy, honest agent with honest server (decryptable witnesses) *)
+query attacker(ts1).
+query attacker(ts2).
+query attacker(ts3).
+(* 1. injective server -> client authentication *)
+query sid: bitstring;
+  inj-event(ClientFinish(idA, idS, sid)) ==> inj-event(ServerRunning(idA, idS, sid)).
+(* 2. injective client -> server authentication of the agent and its context *)
+query sid: bitstring, ctx: bitstring;
+  inj-event(ServerAcceptAgent(idA, idS, sid, ctx)) ==> inj-event(ClientFinishCtx(idA, idS, sid, ctx)).
+(* 3. context binding of calls *)
+query sid: bitstring, u: bitstring, hd: bitstring, rk: bitstring, m: bitstring;
+  event(ServerAcceptCall(sid, (sid, u, idA, hd, rk), m))
+    ==> event(ClientSendCall(sid, (sid, u, idA, hd, rk), m)).
+(* 6. injective authenticity of s2c responses under the context: a response the
+   client accepts from the expected honest server was sent by it under the same ctx *)
+query sid: bitstring, ctx: bitstring, m: bitstring;
+  inj-event(ClientAcceptS2C(sid, ctx, m)) ==> inj-event(ServerSendS2C(sid, ctx, m)).
+(* 7. server-side agent binding: no unknown-key-share *)
+query a: bitstring, sid: bitstring, ctx: bitstring;
+  event(ServerAcceptAgent(a, idS, sid, ctx)) && event(ClientFinish(idA, idS, sid)) ==> a = idA.
+(* 5. delegation: the user in the accepted ctx (honest user) really delegated to A *)
+query sid: bitstring, hd: bitstring, rk: bitstring;
+  event(ServerAcceptAgent(idA, idS, sid, (sid, idU, idA, hd, rk))) ==> event(UserDelegated(idU, idA)).
+
+let User() =                                  (* U delegates to idA only *)
+  event UserDelegated(idU, idA);
+  out(c, sign((idU, idA, scope), skU)).
+
+(* 5b. the delegation names the agent that the server accepted (any agent a,
+   including the compromised idA2 presenting U's delegation to idA) *)
+query a: bitstring, sid: bitstring, hd: bitstring, rk: bitstring;
+  event(ServerAcceptAgent(a, idS, sid, (sid, idU, a, hd, rk))) ==> event(UserDelegated(idU, a)).
+
+let Server() =
+  in(c, (nc: bitstring, epkc: bitstring, certA: bitstring, certU: bitstring, d: bitstring));
+  let (=tagA, a: bitstring, pkA: bitstring) = checksign(certA, pk(skR)) in
+  let (=tagU, u: bitstring, pkU: bitstring) = checksign(certU, pk(skR)) in
+  let (=u, =a, sc: bitstring) = checksign(d, pkU) in
+  new ns: bitstring;
+  new xs: bitstring;
+  let epks = exp(g, xs) in
+  let certS = sign((tagS, idS, pk(skS)), skR) in
+  let ext = h((certA, certU, d, certS)) in
+  let T = (nc, epkc, ns, epks, h(certS), ext) in
+  let sid = h(T) in
+  event ServerRunning(a, idS, sid);
+  out(c, (certS, ns, epks, sign((tagHS, sid), skS)));
+  let dh = exp(epkc, xs) in
+  let k1 = kc2s(dh, (nc, ns, sid)) in
+  let k2 = ks2c(dh, (nc, ns, sid)) in
+  in(c, (ctx: bitstring, sigc: bitstring));
+  let (=sid, =u, =a, =h(d), risk: bitstring) = ctx in
+  if checksign(sigc, pkA) = (tagFin, sid) then
+  event ServerAcceptAgent(a, idS, sid, ctx);
+  ( ( if a = idA then out(c, senc(ts3, k2)) )
+  | !( in(c, m: bitstring);
+       new n: bitstring;
+       event ServerSendS2C(sid, ctx, m);
+       out(c, (sid, s2c, n, m, mac(k2, (sid, s2c, n, m, h(ctx))))) )
+  | ( in(c, (sid2: bitstring, dir: bitstring, n2: bitstring, m2: bitstring, t2: bitstring));
+      if sid2 = sid && dir = c2s && t2 = mac(k1, (sid2, dir, n2, m2)) then
+      event ServerAcceptCall(sid, ctx, m2) ) ).
+
+let Agent() =
+  in(c, (expected: bitstring, u: bitstring, certU: bitstring, d: bitstring));
+  let certA = sign((tagA, idA, pk(skA)), skR) in
+  new nc: bitstring;
+  new xc: bitstring;
+  let epkc = exp(g, xc) in
+  out(c, (nc, epkc, certA, certU, d));
+  in(c, (certS: bitstring, ns: bitstring, epks: bitstring, sigs: bitstring));
+  let (=tagS, =expected, pks: bitstring) = checksign(certS, pk(skR)) in
+  let ext = h((certA, certU, d, certS)) in
+  let T = (nc, epkc, ns, epks, h(certS), ext) in
+  let sid = h(T) in
+  if checksign(sigs, pks) = (tagHS, sid) then
+  let dh = exp(epks, xc) in
+  let k1 = kc2s(dh, (nc, ns, sid)) in
+  let k2 = ks2c(dh, (nc, ns, sid)) in
+  new risk: bitstring;
+  let ctx = (sid, u, idA, h(d), risk) in
+  event ClientFinish(idA, expected, sid);
+  event ClientFinishCtx(idA, expected, sid, ctx);
+  out(c, (ctx, sign((tagFin, sid), skA)));
+  ( ( if expected = idS then out(c, (senc(ts1, k1), senc(ts2, k2))) )
+  | ( in(c, (sid2: bitstring, d2: bitstring, n2: bitstring, m2: bitstring, t2: bitstring));
+      if sid2 = sid && d2 = s2c && t2 = mac(k2, (sid2, d2, n2, m2, h(ctx))) then
+      if expected = idS then event ClientAcceptS2C(sid, ctx, m2) )
+  | !( in(c, m: bitstring);
+       new n: bitstring;
+       event ClientSendCall(sid, ctx, m);
+       out(c, (sid, c2s, n, m, mac(k1, (sid, c2s, n, m)))) ) ).
+
+process
+  out(c, (pk(skR), pk(skS), pk(skA), pk(skU)));
+  out(c, (skU2, skA2, skB));
+  out(c, (sign((tagU, idU, pk(skU)), skR), sign((tagU, idU2, pk(skU2)), skR),
+          sign((tagA, idA2, pk(skA2)), skR), sign((tagS, idB, pk(skB)), skR),
+          sign((tagA, idA, pk(skA)), skR), sign((tagS, idS, pk(skS)), skR)));
+  ( User() | !Server() | !Agent() )
+
+(* Non-vacuity variants (not query files; run as copies; see mutants/vacuous_*.pv):
+   (a) drop h(ctx) from the c2s MAC only: all queries stay true, because sig_c
+       already binds ctx and sid per session (the MAC binding is redundant here);
+   (b) sig_c over H(ctx) only (no h): all queries stay true, because ctx carries
+       sid = H(T) (sid binds the transcript);
+   (c) drop h(ctx) from the MAC AND from sig_c: queries 2 and 3 become false
+       (mutants/full_ctx_unbound.pv). *)

@@ -1,0 +1,52 @@
+\section{Introduction}\label{sec:intro}
+An agent reads a web page that holds a hidden instruction.
+The model then writes a short program that calls the tool \texttt{transfer\_funds} on a payment server.
+The program runs in a sandbox, so the host does not see the data flow between its calls.
+TMCP v1~\vcite{} authenticates every message of this session with a MAC, but the server cannot check that the user approved this call.
+A policy rule can ask for user confirmation, but the v1 server treats that obligation as a denial because it cannot ask.
+Two questions follow: which key protects the session if a quantum computer later breaks X25519, and who approves this call?
+
+In our opinion, the two questions have one answer in common: pay once, approve once.
+The session pays for post-quantum protection once, in the handshake, and every later message keeps the symmetric cost of v1.
+The user approves one risky call with one wallet signature over exactly that call.
+The server checks that signature against the wallet in the user's certificate.
+TMCP-PQ is the extension of TMCP v1 that does both (Fig.~\ref{fig:teaser}).
+TMCP has no payload encryption, so the post-quantum key exchange protects the MAC keys and not the secrecy of content (\S\ref{sec:problem}).
+
+The two parts of the answer have limits that we state here and not only in \S\ref{sec:limitations}.
+The host builds a text and asks the wallet to show it.
+The text names the tool, the server and an expiry, and it holds a prefix of the argument hash.
+The text does not show the arguments.
+So the approval is consent to a tool call with a bound but opaque argument digest.
+It does not tell the user that the recipient or the amount is the intended one.
+
+The key exchange gives post-quantum session keys only against an attacker that is passive in the handshake and breaks X25519 during the session.
+Against an attacker that has recovered the long-term Ed25519 certificate keys, a session needs composite certificate keys on every certificate from the trust anchor down.
+We therefore separate two configurations and claim for each only what it gives (\S\ref{sec:problem}).
+
+We make five contributions.
+Each one names the section that holds its evidence.
+
+\begin{itemize}
+\item \textbf{C1, hybrid handshake.} We add X25519 with ML-KEM-768 to both TMCP tiers. The KEM offer is in the signed transcript, and the client keeps a KEM pin per server.
+We model the handshake in ProVerif. \S\ref{sec:eval-proof} reports which queries hold when the X25519 secrets leak, when the ML-KEM secrets leak, and when both leak.
+It also reports the mutants that drop the ciphertext or the offer from the transcript: ProVerif makes one query false for each.
+
+\item \textbf{C2, cost stays at the handshake.} The hybrid adds one encapsulation key of 1184 bytes and one ciphertext of 1088 bytes. \S\ref{sec:eval-cost} reports the added handshake time: \tmd{handshake/lite_pq}{handshake/lite}~$\mu$s for LITE and \tmd{handshake/full_pq}{handshake/full}~$\mu$s for FULL on one machine. It also compares the per-message time of a classical and a hybrid session at three payload sizes.
+
+\item \textbf{C3, composite signatures for certificate keys.} We use the ML-DSA-65 and Ed25519 construction of RFC~10073. With it on every certificate key, ProVerif proves the v1 queries under a joint leak of all X25519 secrets and all Ed25519 keys (\S\ref{sec:eval-proof}).
+A mutant with Ed25519 certificates shows the attack. \S\ref{sec:eval-sig} reports the size and time per record type and the ledger cost if votes and audit entries used the composite scheme.
+
+\item \textbf{C4, chain-agnostic wallet step-up.} One step-up body binds a wallet signature to the session, the server, the tool and the argument hash. It has four encodings: EIP-712, EIP-1271, Solana off-chain message v1 and Solana raw messages. The delegation uses CAIP-122.
+\S\ref{sec:eval-stepup} reports an attack suite for replay across sessions, calls, arguments, chains and encodings.
+It also reports a ProVerif result for the property that the server accepts a stepped-up call only if the wallet signed that call.
+
+\item \textbf{C5, Code Mode profile.} The TMCP host runs in the supervisor at the bindings, stubs come only from verified records, and the step-up binds the exact generated call. The v1 label rule is conservative in Code Mode without change. \S\ref{sec:eval-codemode} reports what the attack suite blocks in a scripted Code Mode run.
+\end{itemize}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/teaser.pdf}
+\caption{One session of TMCP-PQ. One post-quantum handshake (blue), many cheap MACed messages (grey) and one wallet approval (amber) on a risky call. The supervisor holds all keys.}
+\label{fig:teaser}
+\end{figure*}

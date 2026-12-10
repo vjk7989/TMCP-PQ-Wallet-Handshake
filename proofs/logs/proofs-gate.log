@@ -1,0 +1,392 @@
+# proofs gate: 2026-12-10T06:10:38Z  commit base: 7e55678
+# Proverif 2.05. Cryptographic protocol verifier, by Bruno Blanchet, Vincent Cheval, and Marc Sylvestre
+=== MODEL full.pv
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT not attacker(ts3[]) is true.
+RESULT inj-event(ClientFinish(idA[],idS[],sid_3)) ==> inj-event(ServerRunning(idA[],idS[],sid_3)) is true.
+RESULT inj-event(ServerAcceptAgent(idA[],idS[],sid_3,ctx_2)) ==> inj-event(ClientFinishCtx(idA[],idS[],sid_3,ctx_2)) is true.
+RESULT event(ServerAcceptCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_2)) ==> event(ClientSendCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_2)) is true.
+RESULT inj-event(ClientAcceptS2C(sid_3,ctx_2,m_2)) ==> inj-event(ServerSendS2C(sid_3,ctx_2,m_2)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,ctx_2)) && event(ClientFinish(idA[],idS[],sid_3)) ==> a_1 = idA[] is true.
+RESULT event(ServerAcceptAgent(idA[],idS[],sid_3,(sid_3,idU[],idA[],hd,rk))) ==> event(UserDelegated(idU[],idA[])) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,(sid_3,idU[],a_1,hd,rk))) ==> event(UserDelegated(idU[],a_1)) is true.
+queries=10 true=10 bad=0
+exit=0 time=5s
+=== MODEL full_pq.pv
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT not attacker(ts3[]) is true.
+RESULT inj-event(ClientFinish(idA[],idS[],sid_3)) ==> inj-event(ServerRunning(idA[],idS[],sid_3)) is true.
+RESULT inj-event(ServerAcceptAgent(idA[],idS[],sid_3,ctx_2)) ==> inj-event(ClientFinishCtx(idA[],idS[],sid_3,ctx_2)) is true.
+RESULT event(ServerAcceptCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_2)) ==> event(ClientSendCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_2)) is true.
+RESULT inj-event(ClientAcceptS2C(sid_3,ctx_2,m_2)) ==> inj-event(ServerSendS2C(sid_3,ctx_2,m_2)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,ctx_2)) && event(ClientFinish(idA[],idS[],sid_3)) ==> a_1 = idA[] is true.
+RESULT event(ServerAcceptAgent(idA[],idS[],sid_3,(sid_3,idU[],idA[],hd,rk))) ==> event(UserDelegated(idU[],idA[])) is true.
+RESULT event(ClientFinishKem(idS[],k,o)) ==> event(ServerChoseKem(idS[],k,o)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,(sid_3,idU[],a_1,hd,rk))) ==> event(UserDelegated(idU[],a_1)) is true.
+queries=11 true=11 bad=0
+exit=0 time=15s
+=== MODEL full_pq_dhleak.pv
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT not attacker(ts3[]) is true.
+RESULT inj-event(ClientFinish(idA[],idS[],sid_3)) ==> inj-event(ServerRunning(idA[],idS[],sid_3)) is true.
+RESULT inj-event(ServerAcceptAgent(idA[],idS[],sid_3,ctx_2)) ==> inj-event(ClientFinishCtx(idA[],idS[],sid_3,ctx_2)) is true.
+RESULT event(ServerAcceptCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_2)) ==> event(ClientSendCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_2)) is true.
+RESULT inj-event(ClientAcceptS2C(sid_3,ctx_2,m_2)) ==> inj-event(ServerSendS2C(sid_3,ctx_2,m_2)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,ctx_2)) && event(ClientFinish(idA[],idS[],sid_3)) ==> a_1 = idA[] is true.
+RESULT event(ServerAcceptAgent(idA[],idS[],sid_3,(sid_3,idU[],idA[],hd,rk))) ==> event(UserDelegated(idU[],idA[])) is true.
+RESULT event(ClientFinishKem(idS[],k,o)) ==> event(ServerChoseKem(idS[],k,o)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,(sid_3,idU[],a_1,hd,rk))) ==> event(UserDelegated(idU[],a_1)) is true.
+queries=11 true=11 bad=0
+exit=0 time=15s
+=== MODEL full_pq_kemleak.pv
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT not attacker(ts3[]) is true.
+RESULT inj-event(ClientFinish(idA[],idS[],sid_3)) ==> inj-event(ServerRunning(idA[],idS[],sid_3)) is true.
+RESULT inj-event(ServerAcceptAgent(idA[],idS[],sid_3,ctx_2)) ==> inj-event(ClientFinishCtx(idA[],idS[],sid_3,ctx_2)) is true.
+RESULT event(ServerAcceptCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_2)) ==> event(ClientSendCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_2)) is true.
+RESULT inj-event(ClientAcceptS2C(sid_3,ctx_2,m_2)) ==> inj-event(ServerSendS2C(sid_3,ctx_2,m_2)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,ctx_2)) && event(ClientFinish(idA[],idS[],sid_3)) ==> a_1 = idA[] is true.
+RESULT event(ServerAcceptAgent(idA[],idS[],sid_3,(sid_3,idU[],idA[],hd,rk))) ==> event(UserDelegated(idU[],idA[])) is true.
+RESULT event(ClientFinishKem(idS[],k,o)) ==> event(ServerChoseKem(idS[],k,o)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,(sid_3,idU[],a_1,hd,rk))) ==> event(UserDelegated(idU[],a_1)) is true.
+queries=11 true=11 bad=0
+exit=0 time=12s
+=== MODEL full_pq_sig_dhleak.pv
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT not attacker(ts3[]) is true.
+RESULT inj-event(ClientFinish(idA[],idS[],sid_3)) ==> inj-event(ServerRunning(idA[],idS[],sid_3)) is true.
+RESULT inj-event(ServerAcceptAgent(idA[],idS[],sid_3,ctx_2)) ==> inj-event(ClientFinishCtx(idA[],idS[],sid_3,ctx_2)) is true.
+RESULT event(ServerAcceptCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_13)) ==> event(ClientSendCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_13)) is true.
+RESULT inj-event(ClientAcceptS2C(sid_3,ctx_2,m_13)) ==> inj-event(ServerSendS2C(sid_3,ctx_2,m_13)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,ctx_2)) && event(ClientFinish(idA[],idS[],sid_3)) ==> a_1 = idA[] is true.
+RESULT event(ServerAcceptAgent(idA[],idS[],sid_3,(sid_3,idU[],idA[],hd,rk))) ==> event(UserDelegated(idU[],idA[])) is true.
+RESULT event(ClientFinishKem(idS[],k,o)) ==> event(ServerChoseKem(idS[],k,o)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,(sid_3,idU[],a_1,hd,rk))) ==> event(UserDelegated(idU[],a_1)) is true.
+queries=11 true=11 bad=0
+exit=0 time=73s
+=== MODEL lite.pv
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT inj-event(ClientAccept(idS[],sid_3,n_3,m_2)) ==> inj-event(ServerSend(idS[],sid_3,n_3,m_2)) is true.
+RESULT event(ServerAccept(idS[],sid_3,m_2,e)) && event(HonestEpk(e)) ==> event(ClientSend(idS[],sid_3,m_2)) is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> (o_1 = s && event(ServerSendSampling(s,p_1))) || s ≠ idS[] is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> o_1 = s is true.
+RESULT event(ClientFinish(idS[],t,o_1)) ==> event(ServerChose(idS[],t,o_1)) is true.
+queries=7 true=7 bad=0
+exit=0 time=1s
+=== MODEL lite_pq.pv
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT inj-event(ClientAccept(idS[],sid_3,n_3,m_2)) ==> inj-event(ServerSend(idS[],sid_3,n_3,m_2)) is true.
+RESULT event(ServerAccept(idS[],sid_3,m_2,e,ek)) && event(HonestEpk(e,ek)) ==> event(ClientSend(idS[],sid_3,m_2)) is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> (o_1 = s && event(ServerSendSampling(s,p_1))) || s ≠ idS[] is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> o_1 = s is true.
+RESULT event(ClientFinish(idS[],t,o_1)) ==> event(ServerChose(idS[],t,o_1)) is true.
+RESULT event(ClientFinishKem(idS[],k,o_1)) ==> event(ServerChoseKem(idS[],k,o_1)) is true.
+queries=8 true=8 bad=0
+exit=0 time=3s
+=== MODEL lite_pq_dhleak.pv
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT inj-event(ClientAccept(idS[],sid_3,n_3,m_2)) ==> inj-event(ServerSend(idS[],sid_3,n_3,m_2)) is true.
+RESULT event(ServerAccept(idS[],sid_3,m_2,e,ek)) && event(HonestEpk(e,ek)) ==> event(ClientSend(idS[],sid_3,m_2)) is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> (o_1 = s && event(ServerSendSampling(s,p_1))) || s ≠ idS[] is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> o_1 = s is true.
+RESULT event(ClientFinish(idS[],t,o_1)) ==> event(ServerChose(idS[],t,o_1)) is true.
+RESULT event(ClientFinishKem(idS[],k,o_1)) ==> event(ServerChoseKem(idS[],k,o_1)) is true.
+queries=8 true=8 bad=0
+exit=0 time=3s
+=== MODEL lite_pq_kemleak.pv
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT inj-event(ClientAccept(idS[],sid_3,n_3,m_2)) ==> inj-event(ServerSend(idS[],sid_3,n_3,m_2)) is true.
+RESULT event(ServerAccept(idS[],sid_3,m_2,e,ek)) && event(HonestEpk(e,ek)) ==> event(ClientSend(idS[],sid_3,m_2)) is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> (o_1 = s && event(ServerSendSampling(s,p_1))) || s ≠ idS[] is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> o_1 = s is true.
+RESULT event(ClientFinish(idS[],t,o_1)) ==> event(ServerChose(idS[],t,o_1)) is true.
+RESULT event(ClientFinishKem(idS[],k,o_1)) ==> event(ServerChoseKem(idS[],k,o_1)) is true.
+queries=8 true=8 bad=0
+exit=0 time=8s
+=== MODEL lite_pq_sig.pv
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT inj-event(ClientAccept(idS[],sid_3,n_3,m_2)) ==> inj-event(ServerSend(idS[],sid_3,n_3,m_2)) is true.
+RESULT event(ServerAccept(idS[],sid_3,m_2,e,ek)) && event(HonestEpk(e,ek)) ==> event(ClientSend(idS[],sid_3,m_2)) is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> (o_1 = s && event(ServerSendSampling(s,p_1))) || s ≠ idS[] is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> o_1 = s is true.
+RESULT event(ClientFinish(idS[],t,o_1)) ==> event(ServerChose(idS[],t,o_1)) is true.
+RESULT event(ClientFinishKem(idS[],k,o_1)) ==> event(ServerChoseKem(idS[],k,o_1)) is true.
+queries=8 true=8 bad=0
+exit=0 time=9s
+=== MODEL lite_pq_sig_dhleak.pv
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT inj-event(ClientAccept(idS[],sid_3,n_3,m_2)) ==> inj-event(ServerSend(idS[],sid_3,n_3,m_2)) is true.
+RESULT event(ServerAccept(idS[],sid_3,m_2,e,ek)) && event(HonestEpk(e,ek)) ==> event(ClientSend(idS[],sid_3,m_2)) is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> (o_1 = s && event(ServerSendSampling(s,p_1))) || s ≠ idS[] is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> o_1 = s is true.
+RESULT event(ClientFinish(idS[],t,o_1)) ==> event(ServerChose(idS[],t,o_1)) is true.
+RESULT event(ClientFinishKem(idS[],k,o_1)) ==> event(ServerChoseKem(idS[],k,o_1)) is true.
+queries=8 true=8 bad=0
+exit=0 time=12s
+=== MODEL lite_pq_sig_mlleak.pv
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT inj-event(ClientAccept(idS[],sid_3,n_3,m_2)) ==> inj-event(ServerSend(idS[],sid_3,n_3,m_2)) is true.
+RESULT event(ServerAccept(idS[],sid_3,m_2,e,ek)) && event(HonestEpk(e,ek)) ==> event(ClientSend(idS[],sid_3,m_2)) is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> (o_1 = s && event(ServerSendSampling(s,p_1))) || s ≠ idS[] is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> o_1 = s is true.
+RESULT event(ClientFinish(idS[],t,o_1)) ==> event(ServerChose(idS[],t,o_1)) is true.
+RESULT event(ClientFinishKem(idS[],k,o_1)) ==> event(ServerChoseKem(idS[],k,o_1)) is true.
+queries=8 true=8 bad=0
+exit=0 time=7s
+=== MODEL revocation.pv
+RESULT event(ClientRevokes(s_4)) ==> event(IssuerRevoked(s_4)) is true.
+RESULT event(HonestVote(s_4)) ==> event(IssuerRevoked(s_4)) is true.
+RESULT not (event(ClientRevokes(s_4)) && event(ClientAccept(s_4))) is true.
+RESULT event(ClientReject(s_4)) ==> event(ClientRevokes(s_4)) is true.
+RESULT event(ClientReject(s_4)) ==> event(IssuerRevoked(s_4)) is true.
+queries=5 true=5 bad=0
+exit=0 time=1s
+=== MODEL smoke.pv
+RESULT not attacker(s[]) is true.
+queries=1 true=1 bad=0
+exit=0 time=1s
+=== MODEL stepup.pv
+RESULT inj-event(ServerAcceptStepUp(pkw,ch_2,sid_3,srv_2,tool_1,args_1,nonce_1)) ==> inj-event(WalletSigned(pkw,ch_2,sid_3,srv_2,tool_1,args_1,nonce_1)) is true.
+RESULT inj-event(ServerAcceptStepUp2(pkw,ch_2,sid_3,srv_2,tool_1,args_1,nonce_1)) ==> inj-event(WalletSigned(pkw,ch_2,sid_3,srv_2,tool_1,args_1,nonce_1)) is true.
+RESULT not (event(CallAccepted1(sid_3,bt_1,x)) && event(CallAccepted2(sid_3,bt_1,x))) is true.
+queries=3 true=3 bad=0
+exit=0 time=1s
+=== CHECKER check_full.sh
+== full.pv (all queries must be true)
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT not attacker(ts3[]) is true.
+RESULT inj-event(ClientFinish(idA[],idS[],sid_3)) ==> inj-event(ServerRunning(idA[],idS[],sid_3)) is true.
+RESULT inj-event(ServerAcceptAgent(idA[],idS[],sid_3,ctx_2)) ==> inj-event(ClientFinishCtx(idA[],idS[],sid_3,ctx_2)) is true.
+RESULT event(ServerAcceptCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_2)) ==> event(ClientSendCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_2)) is true.
+RESULT inj-event(ClientAcceptS2C(sid_3,ctx_2,m_2)) ==> inj-event(ServerSendS2C(sid_3,ctx_2,m_2)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,ctx_2)) && event(ClientFinish(idA[],idS[],sid_3)) ==> a_1 = idA[] is true.
+RESULT event(ServerAcceptAgent(idA[],idS[],sid_3,(sid_3,idU[],idA[],hd,rk))) ==> event(UserDelegated(idU[],idA[])) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,(sid_3,idU[],a_1,hd,rk))) ==> event(UserDelegated(idU[],a_1)) is true.
+queries=10 true=10 bad=0
+ok   full_T_no_epkc: '==> event(ClientSendCall' is false (2 queries not true)
+ok   full_T_no_epks: 'not attacker(ts1' is false (3 queries not true)
+ok   full_ctx_unbound: '==> event(ClientSendCall' is false (2 queries not true)
+ok   full_deleg_agent_unchecked: '==> event(UserDelegated(idU[],a_' is false (1 queries not true)
+ok   full_deleg_no_agent: '==> event(UserDelegated(idU[],a_' is false (1 queries not true)
+ok   full_dh_leak: 'not attacker(ts1' is false (5 queries not true)
+ok   full_ext_no_certA: '&& event(ClientFinish(' is false (2 queries not true)
+ok   full_no_certA_check: '==> inj-event(ClientFinishCtx' is false (3 queries not true)
+ok   full_no_certS_identity: '==> inj-event(ServerRunning' is false (5 queries not true)
+ok   full_no_deleg_sig: '==> event(UserDelegated(idU[],idA[])' is false (2 queries not true)
+ok   full_no_sigs_check: '==> inj-event(ServerRunning' is false (4 queries not true)
+ok   full_pq_both_leak: 'not attacker(ts1' is false (5 queries not true)
+ok   full_pq_no_offer_in_T: 'ClientFinishKem' is false (1 queries not true)
+ok   full_pq_sig_dhleak_agent_ed_only: 'inj-event(ServerAcceptAgent' is false (3 queries not true)
+ok   full_registry_key_public: '==> inj-event(ServerRunning' is false (9 queries not true)
+ok   full_s2c_no_mac_check: '==> inj-event(ServerSendS2C' is false (1 queries not true)
+ok   full_s2c_reflect: '==> inj-event(ServerSendS2C' is false (2 queries not true)
+ok   full_sid_not_T: '==> inj-event(ServerRunning' is false (8 queries not true)
+ok   full_sigc_no_ctx: '==> inj-event(ClientFinishCtx' is false (1 queries not true)
+ok   full_sigs_no_ext: '&& event(ClientFinish(' is false (2 queries not true)
+exit=0 time=210s
+=== CHECKER check_full_pq.sh
+== full_pq.pv (all queries must be true)
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT not attacker(ts3[]) is true.
+RESULT inj-event(ClientFinish(idA[],idS[],sid_3)) ==> inj-event(ServerRunning(idA[],idS[],sid_3)) is true.
+RESULT inj-event(ServerAcceptAgent(idA[],idS[],sid_3,ctx_2)) ==> inj-event(ClientFinishCtx(idA[],idS[],sid_3,ctx_2)) is true.
+RESULT event(ServerAcceptCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_2)) ==> event(ClientSendCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_2)) is true.
+RESULT inj-event(ClientAcceptS2C(sid_3,ctx_2,m_2)) ==> inj-event(ServerSendS2C(sid_3,ctx_2,m_2)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,ctx_2)) && event(ClientFinish(idA[],idS[],sid_3)) ==> a_1 = idA[] is true.
+RESULT event(ServerAcceptAgent(idA[],idS[],sid_3,(sid_3,idU[],idA[],hd,rk))) ==> event(UserDelegated(idU[],idA[])) is true.
+RESULT event(ClientFinishKem(idS[],k,o)) ==> event(ServerChoseKem(idS[],k,o)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,(sid_3,idU[],a_1,hd,rk))) ==> event(UserDelegated(idU[],a_1)) is true.
+queries=11 true=11 bad=0
+== full_pq_dhleak.pv (all queries must be true)
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT not attacker(ts3[]) is true.
+RESULT inj-event(ClientFinish(idA[],idS[],sid_3)) ==> inj-event(ServerRunning(idA[],idS[],sid_3)) is true.
+RESULT inj-event(ServerAcceptAgent(idA[],idS[],sid_3,ctx_2)) ==> inj-event(ClientFinishCtx(idA[],idS[],sid_3,ctx_2)) is true.
+RESULT event(ServerAcceptCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_2)) ==> event(ClientSendCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_2)) is true.
+RESULT inj-event(ClientAcceptS2C(sid_3,ctx_2,m_2)) ==> inj-event(ServerSendS2C(sid_3,ctx_2,m_2)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,ctx_2)) && event(ClientFinish(idA[],idS[],sid_3)) ==> a_1 = idA[] is true.
+RESULT event(ServerAcceptAgent(idA[],idS[],sid_3,(sid_3,idU[],idA[],hd,rk))) ==> event(UserDelegated(idU[],idA[])) is true.
+RESULT event(ClientFinishKem(idS[],k,o)) ==> event(ServerChoseKem(idS[],k,o)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,(sid_3,idU[],a_1,hd,rk))) ==> event(UserDelegated(idU[],a_1)) is true.
+queries=11 true=11 bad=0
+== full_pq_kemleak.pv (all queries must be true)
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT not attacker(ts3[]) is true.
+RESULT inj-event(ClientFinish(idA[],idS[],sid_3)) ==> inj-event(ServerRunning(idA[],idS[],sid_3)) is true.
+RESULT inj-event(ServerAcceptAgent(idA[],idS[],sid_3,ctx_2)) ==> inj-event(ClientFinishCtx(idA[],idS[],sid_3,ctx_2)) is true.
+RESULT event(ServerAcceptCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_2)) ==> event(ClientSendCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_2)) is true.
+RESULT inj-event(ClientAcceptS2C(sid_3,ctx_2,m_2)) ==> inj-event(ServerSendS2C(sid_3,ctx_2,m_2)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,ctx_2)) && event(ClientFinish(idA[],idS[],sid_3)) ==> a_1 = idA[] is true.
+RESULT event(ServerAcceptAgent(idA[],idS[],sid_3,(sid_3,idU[],idA[],hd,rk))) ==> event(UserDelegated(idU[],idA[])) is true.
+RESULT event(ClientFinishKem(idS[],k,o)) ==> event(ServerChoseKem(idS[],k,o)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,(sid_3,idU[],a_1,hd,rk))) ==> event(UserDelegated(idU[],a_1)) is true.
+queries=11 true=11 bad=0
+== full_pq_sig_dhleak.pv (all queries must be true)
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT not attacker(ts3[]) is true.
+RESULT inj-event(ClientFinish(idA[],idS[],sid_3)) ==> inj-event(ServerRunning(idA[],idS[],sid_3)) is true.
+RESULT inj-event(ServerAcceptAgent(idA[],idS[],sid_3,ctx_2)) ==> inj-event(ClientFinishCtx(idA[],idS[],sid_3,ctx_2)) is true.
+RESULT event(ServerAcceptCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_13)) ==> event(ClientSendCall(sid_3,(sid_3,u_2,idA[],hd,rk),m_13)) is true.
+RESULT inj-event(ClientAcceptS2C(sid_3,ctx_2,m_13)) ==> inj-event(ServerSendS2C(sid_3,ctx_2,m_13)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,ctx_2)) && event(ClientFinish(idA[],idS[],sid_3)) ==> a_1 = idA[] is true.
+RESULT event(ServerAcceptAgent(idA[],idS[],sid_3,(sid_3,idU[],idA[],hd,rk))) ==> event(UserDelegated(idU[],idA[])) is true.
+RESULT event(ClientFinishKem(idS[],k,o)) ==> event(ServerChoseKem(idS[],k,o)) is true.
+RESULT event(ServerAcceptAgent(a_1,idS[],sid_3,(sid_3,idU[],a_1,hd,rk))) ==> event(UserDelegated(idU[],a_1)) is true.
+queries=11 true=11 bad=0
+ok   full_pq_both_leak: 'not attacker(ts1' is false (5 queries not true)
+ok   full_pq_no_offer_in_T: 'ClientFinishKem' is false (1 queries not true)
+ok   full_pq_sig_dhleak_agent_ed_only: 'inj-event(ServerAcceptAgent' is false (3 queries not true)
+exit=0 time=232s
+=== CHECKER check_lite.sh
+== lite.pv (all queries must be true)
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT inj-event(ClientAccept(idS[],sid_3,n_3,m_2)) ==> inj-event(ServerSend(idS[],sid_3,n_3,m_2)) is true.
+RESULT event(ServerAccept(idS[],sid_3,m_2,e)) && event(HonestEpk(e)) ==> event(ClientSend(idS[],sid_3,m_2)) is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> (o_1 = s && event(ServerSendSampling(s,p_1))) || s ≠ idS[] is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> o_1 = s is true.
+RESULT event(ClientFinish(idS[],t,o_1)) ==> event(ServerChose(idS[],t,o_1)) is true.
+queries=7 true=7 bad=0
+ok   lite_client_no_mac_check: 'inj-event(ClientAccept' is false (1 queries not true)
+ok   lite_client_no_sampling_mac_check: '&& event(ServerSendSampling' is false (1 queries not true)
+ok   lite_dh_leak: 'not attacker(ts1' is false (5 queries not true)
+ok   lite_issuer_public: 'event(ClientFinish' is false (5 queries not true)
+ok   lite_mac_no_origin: '&& event(ServerSendSampling' is false (2 queries not true)
+ok   lite_no_cert_check: 'event(ClientFinish' is false (5 queries not true)
+ok   lite_no_id_check: 'event(ClientFinish' is false (6 queries not true)
+ok   lite_no_origin_check: '==> o_1 = s is' is false (1 queries not true)
+ok   lite_no_sig_check: 'event(ClientFinish' is false (5 queries not true)
+ok   lite_no_transcript_binding: 'event(ServerAccept' is false (1 queries not true)
+ok   lite_one_key_no_dir: 'inj-event(ClientAccept' is false (2 queries not true)
+ok   lite_pq_both_leak: 'not attacker(ts1' is false (5 queries not true)
+ok   lite_pq_dhleak_epk_only: 'HonestEpk(e)) ==> event(ClientSend' is false (1 queries not true)
+ok   lite_pq_no_ct_in_T: 'not attacker(ts1' is false (4 queries not true)
+ok   lite_pq_no_offer_in_T: 'ClientFinishKem' is false (1 queries not true)
+ok   lite_pq_sig_cert_ed_only: 'inj-event(ClientAccept' is false (6 queries not true)
+ok   lite_pq_sig_dhleak_ed_only: 'inj-event(ClientAccept' is false (6 queries not true)
+ok   lite_pq_sig_dhleak_ml_unchecked: 'inj-event(ClientAccept' is false (6 queries not true)
+ok   lite_pq_sig_ed_only: 'inj-event(ClientAccept' is false (6 queries not true)
+ok   lite_salt_only: 'not attacker(ts1' is false (5 queries not true)
+ok   lite_server_no_mac_check: 'event(ServerAccept' is false (1 queries not true)
+ok   lite_server_skS_public: 'not attacker(ts1' is false (5 queries not true)
+ok   lite_sig_no_epks: 'not attacker(ts1' is false (4 queries not true)
+ok   lite_sig_no_offered: 'event(ClientFinish' is false (1 queries not true)
+exit=0 time=37s
+=== CHECKER check_lite_pq.sh
+== lite_pq.pv (all queries must be true)
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT inj-event(ClientAccept(idS[],sid_3,n_3,m_2)) ==> inj-event(ServerSend(idS[],sid_3,n_3,m_2)) is true.
+RESULT event(ServerAccept(idS[],sid_3,m_2,e,ek)) && event(HonestEpk(e,ek)) ==> event(ClientSend(idS[],sid_3,m_2)) is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> (o_1 = s && event(ServerSendSampling(s,p_1))) || s ≠ idS[] is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> o_1 = s is true.
+RESULT event(ClientFinish(idS[],t,o_1)) ==> event(ServerChose(idS[],t,o_1)) is true.
+RESULT event(ClientFinishKem(idS[],k,o_1)) ==> event(ServerChoseKem(idS[],k,o_1)) is true.
+queries=8 true=8 bad=0
+== lite_pq_dhleak.pv (all queries must be true)
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT inj-event(ClientAccept(idS[],sid_3,n_3,m_2)) ==> inj-event(ServerSend(idS[],sid_3,n_3,m_2)) is true.
+RESULT event(ServerAccept(idS[],sid_3,m_2,e,ek)) && event(HonestEpk(e,ek)) ==> event(ClientSend(idS[],sid_3,m_2)) is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> (o_1 = s && event(ServerSendSampling(s,p_1))) || s ≠ idS[] is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> o_1 = s is true.
+RESULT event(ClientFinish(idS[],t,o_1)) ==> event(ServerChose(idS[],t,o_1)) is true.
+RESULT event(ClientFinishKem(idS[],k,o_1)) ==> event(ServerChoseKem(idS[],k,o_1)) is true.
+queries=8 true=8 bad=0
+== lite_pq_kemleak.pv (all queries must be true)
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT inj-event(ClientAccept(idS[],sid_3,n_3,m_2)) ==> inj-event(ServerSend(idS[],sid_3,n_3,m_2)) is true.
+RESULT event(ServerAccept(idS[],sid_3,m_2,e,ek)) && event(HonestEpk(e,ek)) ==> event(ClientSend(idS[],sid_3,m_2)) is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> (o_1 = s && event(ServerSendSampling(s,p_1))) || s ≠ idS[] is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> o_1 = s is true.
+RESULT event(ClientFinish(idS[],t,o_1)) ==> event(ServerChose(idS[],t,o_1)) is true.
+RESULT event(ClientFinishKem(idS[],k,o_1)) ==> event(ServerChoseKem(idS[],k,o_1)) is true.
+queries=8 true=8 bad=0
+== lite_pq_sig.pv (all queries must be true)
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT inj-event(ClientAccept(idS[],sid_3,n_3,m_2)) ==> inj-event(ServerSend(idS[],sid_3,n_3,m_2)) is true.
+RESULT event(ServerAccept(idS[],sid_3,m_2,e,ek)) && event(HonestEpk(e,ek)) ==> event(ClientSend(idS[],sid_3,m_2)) is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> (o_1 = s && event(ServerSendSampling(s,p_1))) || s ≠ idS[] is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> o_1 = s is true.
+RESULT event(ClientFinish(idS[],t,o_1)) ==> event(ServerChose(idS[],t,o_1)) is true.
+RESULT event(ClientFinishKem(idS[],k,o_1)) ==> event(ServerChoseKem(idS[],k,o_1)) is true.
+queries=8 true=8 bad=0
+== lite_pq_sig_dhleak.pv (all queries must be true)
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT inj-event(ClientAccept(idS[],sid_3,n_3,m_2)) ==> inj-event(ServerSend(idS[],sid_3,n_3,m_2)) is true.
+RESULT event(ServerAccept(idS[],sid_3,m_2,e,ek)) && event(HonestEpk(e,ek)) ==> event(ClientSend(idS[],sid_3,m_2)) is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> (o_1 = s && event(ServerSendSampling(s,p_1))) || s ≠ idS[] is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> o_1 = s is true.
+RESULT event(ClientFinish(idS[],t,o_1)) ==> event(ServerChose(idS[],t,o_1)) is true.
+RESULT event(ClientFinishKem(idS[],k,o_1)) ==> event(ServerChoseKem(idS[],k,o_1)) is true.
+queries=8 true=8 bad=0
+== lite_pq_sig_mlleak.pv (all queries must be true)
+RESULT not attacker(ts1[]) is true.
+RESULT not attacker(ts2[]) is true.
+RESULT inj-event(ClientAccept(idS[],sid_3,n_3,m_2)) ==> inj-event(ServerSend(idS[],sid_3,n_3,m_2)) is true.
+RESULT event(ServerAccept(idS[],sid_3,m_2,e,ek)) && event(HonestEpk(e,ek)) ==> event(ClientSend(idS[],sid_3,m_2)) is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> (o_1 = s && event(ServerSendSampling(s,p_1))) || s ≠ idS[] is true.
+RESULT event(ClientAcceptSampling(s,o_1,p_1)) ==> o_1 = s is true.
+RESULT event(ClientFinish(idS[],t,o_1)) ==> event(ServerChose(idS[],t,o_1)) is true.
+RESULT event(ClientFinishKem(idS[],k,o_1)) ==> event(ServerChoseKem(idS[],k,o_1)) is true.
+queries=8 true=8 bad=0
+ok   lite_pq_both_leak: 'not attacker(ts1' is false (5 queries not true)
+ok   lite_pq_dhleak_epk_only: 'HonestEpk(e)) ==> event(ClientSend' is false (1 queries not true)
+ok   lite_pq_no_ct_in_T: 'not attacker(ts1' is false (4 queries not true)
+ok   lite_pq_no_offer_in_T: 'ClientFinishKem' is false (1 queries not true)
+ok   lite_pq_sig_cert_ed_only: 'inj-event(ClientAccept' is false (6 queries not true)
+ok   lite_pq_sig_dhleak_ed_only: 'inj-event(ClientAccept' is false (6 queries not true)
+ok   lite_pq_sig_dhleak_ml_unchecked: 'inj-event(ClientAccept' is false (6 queries not true)
+ok   lite_pq_sig_ed_only: 'inj-event(ClientAccept' is false (6 queries not true)
+exit=0 time=32s
+=== CHECKER check_rev.sh
+== revocation.pv (all queries must be true)
+RESULT event(ClientRevokes(s_4)) ==> event(IssuerRevoked(s_4)) is true.
+RESULT event(HonestVote(s_4)) ==> event(IssuerRevoked(s_4)) is true.
+RESULT not (event(ClientRevokes(s_4)) && event(ClientAccept(s_4))) is true.
+RESULT event(ClientReject(s_4)) ==> event(ClientRevokes(s_4)) is true.
+RESULT event(ClientReject(s_4)) ==> event(IssuerRevoked(s_4)) is true.
+queries=5 true=5 bad=0
+ok   rev_issuer_public: 'event(ClientRevokes(s)) ==> event(IssuerRevoked(s))' not true (4 queries not true)
+ok   rev_no_distinct: 'event(ClientRevokes(s)) ==> event(IssuerRevoked(s))' not true (3 queries not true)
+ok   rev_no_genesis: 'event(ClientRevokes(s)) ==> event(IssuerRevoked(s))' not true (3 queries not true)
+ok   rev_no_get_accept: 'not (event(ClientRevokes(s)) && event(ClientAccept(s)))' not true (1 queries not true)
+ok   rev_no_get_reject: 'event(ClientReject(s)) ==> event(ClientRevokes(s))' not true (2 queries not true)
+ok   rev_quorum1: 'event(ClientRevokes(s)) ==> event(IssuerRevoked(s))' not true (3 queries not true)
+ok   rev_three_compromised: 'event(ClientRevokes(s)) ==> event(IssuerRevoked(s))' not true (3 queries not true)
+ok   rev_validator_no_issuer_check: 'event(HonestVote(s)) ==> event(IssuerRevoked(s))' not true (4 queries not true)
+exit=0 time=8s
+=== CHECKER check_stepup.sh
+== stepup.pv (all queries must be true)
+RESULT inj-event(ServerAcceptStepUp(pkw,ch_2,sid_3,srv_2,tool_1,args_1,nonce_1)) ==> inj-event(WalletSigned(pkw,ch_2,sid_3,srv_2,tool_1,args_1,nonce_1)) is true.
+RESULT inj-event(ServerAcceptStepUp2(pkw,ch_2,sid_3,srv_2,tool_1,args_1,nonce_1)) ==> inj-event(WalletSigned(pkw,ch_2,sid_3,srv_2,tool_1,args_1,nonce_1)) is true.
+RESULT not (event(CallAccepted1(sid_3,bt_1,x)) && event(CallAccepted2(sid_3,bt_1,x))) is true.
+queries=3 true=3 bad=0
+ok   stepup_no_args: 'inj-event(ServerAcceptStepUp' is false (2 queries not true)
+ok   stepup_no_chain: 'inj-event(ServerAcceptStepUp' is false (2 queries not true)
+ok   stepup_no_nonce_check: 'event(CallAccepted1' is false (1 queries not true)
+ok   stepup_no_server: 'inj-event(ServerAcceptStepUp' is false (2 queries not true)
+ok   stepup_no_sid: 'inj-event(ServerAcceptStepUp' is false (2 queries not true)
+ok   stepup_no_tool: 'inj-event(ServerAcceptStepUp' is false (2 queries not true)
+exit=0 time=4s
+gate exit=0

@@ -1,0 +1,107 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{fontspec}
+\setmainfont{texgyretermes-regular.otf}[BoldFont=texgyretermes-bold.otf,ItalicFont=texgyretermes-italic.otf,BoldItalicFont=texgyretermes-bolditalic.otf]
+\setmonofont{texgyrecursor-regular.otf}[BoldFont=texgyrecursor-bold.otf,ItalicFont=texgyrecursor-italic.otf,BoldItalicFont=texgyrecursor-bolditalic.otf,Scale=MatchLowercase]
+\setsansfont{texgyreheros-regular.otf}[BoldFont=texgyreheros-bold.otf,ItalicFont=texgyreheros-italic.otf,BoldItalicFont=texgyreheros-bolditalic.otf]
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{paralist}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\usepgfplotslibrary{groupplots}
+\usetikzlibrary{patterns}
+\pgfplotsset{compat=1.18}
+% one colour code, one meaning in every figure (guide section 3)
+\definecolor{tmclassical}{HTML}{9CA3AF}% classical, as in TMCP v1: grey
+\definecolor{tmkem}{HTML}{60A5FA}% hybrid KEM: blue
+\definecolor{tmsig}{HTML}{A78BFA}% composite signature: violet
+\definecolor{tmstepup}{HTML}{FBBF24}% wallet step-up: amber
+% outlines use the 600 level of each fill (the fills are the 400 level)
+\definecolor{tmclassicalD}{HTML}{4B5563}
+\definecolor{tmkemD}{HTML}{2563EB}
+\definecolor{tmsigD}{HTML}{7C3AED}
+\definecolor{tmstepupD}{HTML}{D97706}
+\pgfplotsset{every axis/.append style={font=\sffamily\footnotesize}}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdfauthor={}, pdftitle={Pay Once, Approve Once: Handshake-Only Post-Quantum Protection and Chain-Agnostic Wallet Step-Up for Agent Tool Calls}}
+
+\input{dataload}
+% the citation of TMCP v1: by name in the named build, anonymized in the anonymous build
+\newcommand{\vcite}{\ifdefined\named\cite{tmcp1}\else\cite{tmcp1anon}\fi}
+
+\begin{document}
+\ifdefined\named\hypersetup{pdfauthor={Tadepalli Vijaya Krishna}}\fi
+
+\title{Pay Once, Approve Once: Handshake-Only Post-Quantum Protection and Chain-Agnostic Wallet Step-Up for Agent Tool Calls}
+
+\ifdefined\named
+\author{\IEEEauthorblockN{Tadepalli Vijaya Krishna}
+\IEEEauthorblockA{Buckleson\\
+www.buckleson.com\\
+vijay@buckleson.com}}
+\else
+\author{\IEEEauthorblockN{Anonymous Author(s)}}
+\fi
+
+\maketitle
+
+\begin{abstract}
+Agents call tools through the Model Context Protocol (MCP).
+TMCP v1 protects each message of a session with a MAC under keys from an X25519 handshake.
+A server cannot check that the user approved a risky call.
+
+A quantum computer would break X25519 and also the Ed25519 certificate keys.
+A hybrid key exchange alone protects the session keys only against a passive attacker that breaks X25519 during the session.
+
+TMCP-PQ pays for post-quantum protection once, in the handshake.
+It combines X25519 with ML-KEM-768.
+In a second configuration, it puts composite ML-DSA-65 and Ed25519 keys on every certificate.
+The user's wallet, on an Ethereum-style or Solana chain, approves one tool call by tool name, server and argument hash.
+
+In the symbolic model, ProVerif proves 117 queries in 14 models, 95 of them in 11 new models.
+The full configuration keeps the v1 queries true when every X25519 secret and every Ed25519 key leaks.
+The configuration with Ed25519 certificates fails under the same leak.
+The hybrid KEM adds 2272 raw bytes to a handshake.
+On one machine, it adds \tmd{handshake/lite_pq}{handshake/lite}~$\mu$s (LITE) or \tmd{handshake/full_pq}{handshake/full}~$\mu$s (FULL) to the handshake time.
+A later message gets no new member.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Model Context Protocol, AI agent security, post-quantum cryptography, hybrid key exchange, wallet signatures, Code Mode
+\end{IEEEkeywords}
+
+\input{sections/intro}
+\input{sections/problem}
+\input{sections/design}
+\input{sections/protocol}
+\input{sections/eval}
+\input{sections/related}
+\input{sections/limitations}
+\input{sections/conclusion}
+
+\section*{Artifact}
+\ifdefined\named
+The code, the ProVerif models, the data and the scripts of this paper are in the public repository \url{https://github.com/vjk7989/TMCP-PQ-Wallet-Handshake}.
+\else
+The artifact of this paper (code, ProVerif models, data and scripts) is available on request.
+An anonymous mirror is available to reviewers.
+\fi
+
+\section*{Acknowledgment}
+The authors used Anthropic Claude (Opus, Sonnet and Haiku models) as AI assistants.
+The AI drafted text in all sections and produced the figures and the table and plot code.
+It also wrote most of the Rust implementation, the ProVerif models and the evaluation scripts.
+The authors directed the work and reviewed every section.
+
+They checked each reported number against the data.
+They checked each cited source at the level that \S\ref{sec:related} states.
+The authors take full responsibility for the content.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

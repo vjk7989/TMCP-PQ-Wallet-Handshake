@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="672" height="318" viewBox="0 0 672 318" role="img" aria-labelledby="t d">
+  <title id="t">Wallet step-up flow</title>
+  <desc id="d">At the handshake the wallet signs a CAIP-122 delegation message. For a risky call the server asks for a step-up, the host sends the step-up body to the wallet, the wallet signs the exact call, and the server rebuilds the body and verifies the signature.</desc>
+  <defs>
+    <marker id="ae" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2d3142"/></marker>
+  </defs>
+  <rect width="672" height="318" fill="#ffffff"/>
+  <line x1="100" y1="32" x2="100" y2="300" stroke="#4b5563" stroke-width="0.8" stroke-dasharray="1,3"/>
+  <line x1="336" y1="32" x2="336" y2="300" stroke="#4b5563" stroke-width="0.8" stroke-dasharray="1,3"/>
+  <line x1="572" y1="32" x2="572" y2="300" stroke="#4b5563" stroke-width="0.8" stroke-dasharray="1,3"/>
+  <rect x="30" y="6" width="140" height="26" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <text x="100" y="23" fill="#2d3142" font-size="11" font-weight="600" font-family="sans-serif" text-anchor="middle">Agent host</text>
+  <rect x="266" y="6" width="140" height="26" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+  <text x="336" y="23" fill="#2d3142" font-size="11" font-weight="600" font-family="sans-serif" text-anchor="middle">User wallet</text>
+  <rect x="502" y="6" width="140" height="26" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <text x="572" y="23" fill="#2d3142" font-size="11" font-weight="600" font-family="sans-serif" text-anchor="middle">Server</text>
+  <rect x="8" y="38" width="656" height="48" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="0.8" stroke-dasharray="3,2"/>
+  <text x="16" y="51" fill="#b45309" font-size="9.5" font-weight="600" font-family="sans-serif">At the handshake (delegation step-up, CAIP-122)</text>
+  <text x="336" y="66" fill="#2d3142" font-size="9.5" font-family="sans-serif" text-anchor="middle">The wallet signs a sign-in message for the delegation token. Both sides build the message from the handshake values.</text>
+  <text x="336" y="79" fill="#2d3142" font-size="9.5" font-family="sans-serif" text-anchor="middle">The server checks the signature over its own rebuilt bytes (deleg_stepup in Hello).</text>
+  <text x="336" y="104" fill="#2d3142" font-size="9.5" font-weight="600" font-family="sans-serif" text-anchor="middle">1 tools/call {tool, arguments}</text>
+  <line x1="100" y1="110" x2="571" y2="110" stroke="#2d3142" stroke-width="1.3" marker-end="url(#ae)"/>
+  <rect x="440" y="116" width="216" height="16" rx="4" fill="#ffffff" stroke="#4b5563" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="448" y="128" fill="#2d3142" font-size="9.5" font-family="sans-serif">policy: obligation wallet_stepup</text>
+  <text x="336" y="152" fill="#2d3142" font-size="9.5" font-weight="600" font-family="sans-serif" text-anchor="middle">2 error StepUpRequired</text>
+  <line x1="572" y1="158" x2="101" y2="158" stroke="#2d3142" stroke-width="1.3" marker-end="url(#ae)"/>
+  <text x="218" y="178" fill="#2d3142" font-size="9.5" font-weight="600" font-family="sans-serif" text-anchor="middle">3 step-up body</text>
+  <line x1="100" y1="184" x2="335" y2="184" stroke="#d97706" stroke-width="1.6" marker-end="url(#ae)"/>
+  <text x="10" y="200" fill="#4b5563" font-size="9.5" font-family="sans-serif">{account, chain, sid, ctx, server, tool,</text>
+  <text x="10" y="212" fill="#4b5563" font-size="9.5" font-family="sans-serif">args = H(canon(arguments)), nonce, exp, text}</text>
+  <rect x="344" y="190" width="316" height="16" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="352" y="202" fill="#2d3142" font-size="9.5" font-family="sans-serif">the user reads text and signs (eip712, eip1271, sol-ocm1, sol-raw)</text>
+  <text x="218" y="230" fill="#2d3142" font-size="9.5" font-weight="600" font-family="sans-serif" text-anchor="middle">4 signature</text>
+  <line x1="336" y1="236" x2="101" y2="236" stroke="#d97706" stroke-width="1.6" marker-end="url(#ae)"/>
+  <text x="336" y="254" fill="#2d3142" font-size="9.5" font-weight="600" font-family="sans-serif" text-anchor="middle">5 tools/call + tmcp.stepup {enc, nonce, exp, sig}; the message MAC covers it</text>
+  <line x1="100" y1="260" x2="571" y2="260" stroke="#2d3142" stroke-width="1.3" marker-end="url(#ae)"/>
+  <rect x="300" y="268" width="360" height="32" rx="4" fill="#ffffff" stroke="#4b5563" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="308" y="281" fill="#2d3142" font-size="9.5" font-family="sans-serif">6 rebuild the body from this call; check exp and nonce;</text>
+  <text x="308" y="293" fill="#2d3142" font-size="9.5" font-family="sans-serif">verify sig against the wallet in the user certificate</text>
+</svg>

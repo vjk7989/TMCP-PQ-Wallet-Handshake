@@ -1,0 +1,6 @@
+anchor,variant,outcome,evidence
+"translog","one-client","detected","Fork, both STHs of size 2"
+"translog","two-clients","passed","(none)"
+"ledger","f-faulty","blocked","validator 0 signs both headers, honest validators 1 to 3 split, the second header lacks 2f+1 votes"
+"ledger","f+1-one-client","detected","Equivocation, double signers 0 and 1"
+"ledger","f+1-two-clients","passed","(none)"

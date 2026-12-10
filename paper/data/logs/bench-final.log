@@ -1,0 +1,422 @@
+Thu Dec 10 10:54:25 IST 2026
+commit e5f0221e94a792da6b1f51bbce2ffcbbed2d847c
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling rand_core v0.10.1
+   Compiling subtle v2.6.1
+   Compiling typenum v1.20.1
+   Compiling getrandom v0.4.3
+   Compiling cmov v0.5.4
+   Compiling const-oid v0.10.3
+   Compiling autocfg v1.5.1
+   Compiling version_check v0.9.5
+   Compiling ctutils v0.4.8
+   Compiling generic-array v0.14.7
+   Compiling zerocopy v0.8.66
+   Compiling num-traits v0.2.19
+   Compiling cpubits v0.1.1
+   Compiling ff v0.14.0
+   Compiling serde_core v1.0.230
+   Compiling libc v0.2.191
+   Compiling semver v1.0.28
+   Compiling group v0.14.0
+   Compiling rand v0.10.4
+   Compiling rustc_version v0.4.1
+   Compiling getrandom v0.2.17
+   Compiling libcrux-intrinsics v0.0.10
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling zmij v1.0.23
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling base16ct v1.0.0
+   Compiling serde v1.0.230
+   Compiling curve25519-dalek v4.1.3
+   Compiling rand_core v0.6.4
+   Compiling cpufeatures v0.2.17
+   Compiling serde_json v1.0.157
+   Compiling libcrux-secrets v0.0.8
+   Compiling libcrux-sha3 v0.0.12
+   Compiling cpufeatures v0.3.1
+   Compiling libcrux-platform v0.0.4
+   Compiling libcrux-traits v0.0.10
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.3
+   Compiling signature v2.2.0
+   Compiling thiserror v1.0.69
+   Compiling libcrux-ml-dsa v0.0.12
+   Compiling libcrux-ml-kem v0.0.12
+   Compiling ed25519 v2.2.3
+   Compiling sha2 v0.10.9
+   Compiling keccak v0.2.2
+   Compiling sponge-cursor v0.1.0
+   Compiling hmac v0.12.1
+   Compiling windows-link v0.2.1
+   Compiling bs58 v0.5.1
+   Compiling windows-sys v0.61.2
+   Compiling once_cell v1.21.4
+   Compiling regex-syntax v0.8.12
+   Compiling fastrand v2.5.0
+   Compiling winapi-util v0.1.11
+   Compiling anstyle v1.0.14
+   Compiling clap_lex v1.1.2
+   Compiling either v1.19.0
+   Compiling serde_derive v1.0.230
+   Compiling libcrux-macros v0.0.4
+   Compiling ciborium-io v0.2.2
+   Compiling itertools v0.10.5
+   Compiling zeroize_derive v1.5.0
+   Compiling zerocopy-derive v0.8.66
+   Compiling zeroize v1.9.2
+   Compiling hybrid-array v0.4.15
+   Compiling der v0.8.3
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling crypto-bigint v0.7.11
+   Compiling digest v0.11.3
+   Compiling spki v0.8.1
+   Compiling pkcs8 v0.11.0
+   Compiling sec1 v0.8.1
+   Compiling hmac v0.13.0
+   Compiling curve25519-dalek-derive v0.1.1
+   Compiling signature v3.0.0
+   Compiling primefield v0.14.0
+   Compiling elliptic-curve v0.14.3
+   Compiling wnaf v0.14.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling rfc6979 v0.6.0
+   Compiling rand_chacha v0.3.1
+   Compiling ecdsa v0.17.1
+   Compiling primeorder v0.14.0
+   Compiling sha2 v0.11.3
+   Compiling thiserror-impl v1.0.69
+   Compiling rand v0.8.8
+   Compiling ed25519-dalek v2.2.0
+   Compiling k256 v0.14.0
+   Compiling x25519-dalek v2.0.1
+   Compiling sha3 v0.12.0
+   Compiling half v2.7.1
+   Compiling regex-automata v0.4.19
+   Compiling ciborium-ll v0.2.2
+   Compiling tmcp-core v0.1.0 (G:\pavii-ade\research\tmcp-pq\crates\tmcp-core)
+   Compiling clap_builder v4.6.10
+   Compiling same-file v1.0.6
+   Compiling tempfile v3.27.0
+   Compiling tmcp-ledger v0.1.0 (G:\pavii-ade\research\tmcp-pq\crates\tmcp-ledger)
+   Compiling tmcp-proto v0.1.0 (G:\pavii-ade\research\tmcp-pq\crates\tmcp-proto)
+   Compiling tmcp-eval v0.1.0 (G:\pavii-ade\research\tmcp-pq\crates\tmcp-eval)
+   Compiling bit-vec v0.10.2
+   Compiling fnv v1.0.7
+   Compiling quick-error v1.2.3
+   Compiling cast v0.3.0
+   Compiling wait-timeout v0.2.1
+   Compiling criterion-plot v0.5.0
+   Compiling rusty-fork v0.3.1
+   Compiling bit-set v0.11.1
+   Compiling clap v4.6.10
+   Compiling regex v1.13.2
+   Compiling walkdir v2.5.1
+   Compiling ciborium v0.2.2
+   Compiling tinytemplate v1.2.1
+   Compiling is-terminal v0.4.17
+   Compiling chacha20 v0.10.2
+   Compiling rand_xorshift v0.5.0
+   Compiling anes v0.1.6
+   Compiling core_detect v1.0.0
+   Compiling oorandom v11.1.5
+   Compiling bitflags v2.13.2
+   Compiling unarray v0.1.4
+   Compiling criterion v0.5.1
+   Compiling proptest v1.12.0
+    Finished `bench` profile [optimized] target(s) in 2m 03s
+     Running benches\msg_overhead.rs (G:/pavii-ade/.cache/target/tmcp-pq-bench\release\deps\msg_overhead-29ce3a625cf1d45b.exe)
+Benchmarking msg/plain/256
+Benchmarking msg/plain/256: Warming up for 3.0000 s
+Benchmarking msg/plain/256: Collecting 100 samples in estimated 5.0167 s (702k iterations)
+Benchmarking msg/plain/256: Analyzing
+msg/plain/256           time:   [6.8377 µs 6.9028 µs 6.9688 µs]
+Found 2 outliers among 100 measurements (2.00%)
+  1 (1.00%) high mild
+  1 (1.00%) high severe
+Benchmarking msg/lite/256
+Benchmarking msg/lite/256: Warming up for 3.0000 s
+Benchmarking msg/lite/256: Collecting 100 samples in estimated 5.0764 s (177k iterations)
+Benchmarking msg/lite/256: Analyzing
+msg/lite/256            time:   [25.834 µs 26.068 µs 26.311 µs]
+Found 2 outliers among 100 measurements (2.00%)
+  2 (2.00%) high mild
+Benchmarking msg/lite-fullwin/256
+Benchmarking msg/lite-fullwin/256: Warming up for 3.0000 s
+Benchmarking msg/lite-fullwin/256: Collecting 100 samples in estimated 5.2990 s (35k iterations)
+Benchmarking msg/lite-fullwin/256: Analyzing
+msg/lite-fullwin/256    time:   [27.456 µs 27.681 µs 27.912 µs]
+Found 3 outliers among 100 measurements (3.00%)
+  1 (1.00%) low mild
+  1 (1.00%) high mild
+  1 (1.00%) high severe
+Benchmarking msg/lite-pq/256
+Benchmarking msg/lite-pq/256: Warming up for 3.0000 s
+Benchmarking msg/lite-pq/256: Collecting 100 samples in estimated 5.0543 s (162k iterations)
+Benchmarking msg/lite-pq/256: Analyzing
+msg/lite-pq/256         time:   [26.459 µs 26.718 µs 26.998 µs]
+Found 12 outliers among 100 measurements (12.00%)
+  2 (2.00%) low mild
+  8 (8.00%) high mild
+  2 (2.00%) high severe
+Benchmarking msg/full/256
+Benchmarking msg/full/256: Warming up for 3.0000 s
+Benchmarking msg/full/256: Collecting 100 samples in estimated 5.2905 s (66k iterations)
+Benchmarking msg/full/256: Analyzing
+msg/full/256            time:   [73.599 µs 74.219 µs 74.846 µs]
+Benchmarking msg/full-fullwin/256
+Benchmarking msg/full-fullwin/256: Warming up for 3.0000 s
+Benchmarking msg/full-fullwin/256: Collecting 100 samples in estimated 5.6326 s (25k iterations)
+Benchmarking msg/full-fullwin/256: Analyzing
+msg/full-fullwin/256    time:   [77.346 µs 78.414 µs 79.588 µs]
+Found 10 outliers among 100 measurements (10.00%)
+  2 (2.00%) high mild
+  8 (8.00%) high severe
+Benchmarking msg/full-pq/256
+Benchmarking msg/full-pq/256: Warming up for 3.0000 s
+Benchmarking msg/full-pq/256: Collecting 100 samples in estimated 5.2231 s (66k iterations)
+Benchmarking msg/full-pq/256: Analyzing
+msg/full-pq/256         time:   [73.190 µs 73.704 µs 74.216 µs]
+Found 4 outliers among 100 measurements (4.00%)
+  1 (1.00%) low mild
+  3 (3.00%) high mild
+Benchmarking msg/plain/4096
+Benchmarking msg/plain/4096: Warming up for 3.0000 s
+Benchmarking msg/plain/4096: Collecting 100 samples in estimated 5.0414 s (414k iterations)
+Benchmarking msg/plain/4096: Analyzing
+msg/plain/4096          time:   [10.616 µs 10.952 µs 11.344 µs]
+Benchmarking msg/lite/4096
+Benchmarking msg/lite/4096: Warming up for 3.0000 s
+Benchmarking msg/lite/4096: Collecting 100 samples in estimated 5.1399 s (126k iterations)
+Benchmarking msg/lite/4096: Analyzing
+msg/lite/4096           time:   [38.773 µs 39.812 µs 40.890 µs]
+Found 6 outliers among 100 measurements (6.00%)
+  5 (5.00%) high mild
+  1 (1.00%) high severe
+Benchmarking msg/lite-fullwin/4096
+Benchmarking msg/lite-fullwin/4096: Warming up for 3.0000 s
+Benchmarking msg/lite-fullwin/4096: Collecting 100 samples in estimated 5.1404 s (30k iterations)
+Benchmarking msg/lite-fullwin/4096: Analyzing
+msg/lite-fullwin/4096   time:   [40.728 µs 41.353 µs 41.978 µs]
+Found 1 outliers among 100 measurements (1.00%)
+  1 (1.00%) high mild
+Benchmarking msg/lite-pq/4096
+Benchmarking msg/lite-pq/4096: Warming up for 3.0000 s
+Benchmarking msg/lite-pq/4096: Collecting 100 samples in estimated 5.2229 s (116k iterations)
+Benchmarking msg/lite-pq/4096: Analyzing
+msg/lite-pq/4096        time:   [38.097 µs 38.992 µs 39.917 µs]
+Found 6 outliers among 100 measurements (6.00%)
+  5 (5.00%) high mild
+  1 (1.00%) high severe
+Benchmarking msg/full/4096
+Benchmarking msg/full/4096: Warming up for 3.0000 s
+Benchmarking msg/full/4096: Collecting 100 samples in estimated 5.3857 s (56k iterations)
+Benchmarking msg/full/4096: Analyzing
+msg/full/4096           time:   [83.040 µs 84.727 µs 86.891 µs]
+Found 7 outliers among 100 measurements (7.00%)
+  4 (4.00%) high mild
+  3 (3.00%) high severe
+Benchmarking msg/full-fullwin/4096
+Benchmarking msg/full-fullwin/4096: Warming up for 3.0000 s
+Benchmarking msg/full-fullwin/4096: Collecting 100 samples in estimated 5.6497 s (25k iterations)
+Benchmarking msg/full-fullwin/4096: Analyzing
+msg/full-fullwin/4096   time:   [84.142 µs 85.212 µs 86.353 µs]
+Found 5 outliers among 100 measurements (5.00%)
+  3 (3.00%) high mild
+  2 (2.00%) high severe
+Benchmarking msg/full-pq/4096
+Benchmarking msg/full-pq/4096: Warming up for 3.0000 s
+Benchmarking msg/full-pq/4096: Collecting 100 samples in estimated 5.0827 s (56k iterations)
+Benchmarking msg/full-pq/4096: Analyzing
+msg/full-pq/4096        time:   [81.271 µs 81.903 µs 82.655 µs]
+Found 11 outliers among 100 measurements (11.00%)
+  9 (9.00%) high mild
+  2 (2.00%) high severe
+Benchmarking msg/plain/65536
+Benchmarking msg/plain/65536: Warming up for 3.0000 s
+Benchmarking msg/plain/65536: Collecting 100 samples in estimated 10.240 s (157k iterations)
+Benchmarking msg/plain/65536: Analyzing
+msg/plain/65536         time:   [64.695 µs 65.518 µs 66.427 µs]
+Benchmarking msg/lite/65536
+Benchmarking msg/lite/65536: Warming up for 3.0000 s
+Benchmarking msg/lite/65536: Collecting 100 samples in estimated 11.249 s (40k iterations)
+Benchmarking msg/lite/65536: Analyzing
+msg/lite/65536          time:   [269.30 µs 270.47 µs 271.72 µs]
+Found 5 outliers among 100 measurements (5.00%)
+  1 (1.00%) low mild
+  2 (2.00%) high mild
+  2 (2.00%) high severe
+Benchmarking msg/lite-fullwin/65536
+Benchmarking msg/lite-fullwin/65536: Warming up for 3.0000 s
+Benchmarking msg/lite-fullwin/65536: Collecting 100 samples in estimated 11.555 s (30k iterations)
+Benchmarking msg/lite-fullwin/65536: Analyzing
+msg/lite-fullwin/65536  time:   [232.99 µs 235.28 µs 237.71 µs]
+Found 3 outliers among 100 measurements (3.00%)
+  2 (2.00%) high mild
+  1 (1.00%) high severe
+Benchmarking msg/lite-pq/65536
+Benchmarking msg/lite-pq/65536: Warming up for 3.0000 s
+Benchmarking msg/lite-pq/65536: Collecting 100 samples in estimated 11.082 s (40k iterations)
+Benchmarking msg/lite-pq/65536: Analyzing
+msg/lite-pq/65536       time:   [270.06 µs 271.55 µs 273.28 µs]
+Found 5 outliers among 100 measurements (5.00%)
+  1 (1.00%) low mild
+  3 (3.00%) high mild
+  1 (1.00%) high severe
+Benchmarking msg/full/65536
+Benchmarking msg/full/65536: Warming up for 3.0000 s
+Benchmarking msg/full/65536: Collecting 100 samples in estimated 10.902 s (35k iterations)
+Benchmarking msg/full/65536: Analyzing
+msg/full/65536          time:   [300.62 µs 303.59 µs 306.68 µs]
+Found 3 outliers among 100 measurements (3.00%)
+  2 (2.00%) high mild
+  1 (1.00%) high severe
+Benchmarking msg/full-fullwin/65536
+Benchmarking msg/full-fullwin/65536: Warming up for 3.0000 s
+Benchmarking msg/full-fullwin/65536: Collecting 100 samples in estimated 10.976 s (25k iterations)
+Benchmarking msg/full-fullwin/65536: Analyzing
+msg/full-fullwin/65536  time:   [293.05 µs 299.98 µs 309.20 µs]
+Found 4 outliers among 100 measurements (4.00%)
+  1 (1.00%) high mild
+  3 (3.00%) high severe
+Benchmarking msg/full-pq/65536
+Benchmarking msg/full-pq/65536: Warming up for 3.0000 s
+Benchmarking msg/full-pq/65536: Collecting 100 samples in estimated 11.109 s (35k iterations)
+Benchmarking msg/full-pq/65536: Analyzing
+msg/full-pq/65536       time:   [295.64 µs 298.48 µs 301.60 µs]
+Found 3 outliers among 100 measurements (3.00%)
+  2 (2.00%) high mild
+  1 (1.00%) high severe
+
+Benchmarking handshake/lite
+Benchmarking handshake/lite: Warming up for 3.0000 s
+Benchmarking handshake/lite: Collecting 100 samples in estimated 6.4914 s (20k iterations)
+Benchmarking handshake/lite: Analyzing
+handshake/lite          time:   [320.66 µs 322.17 µs 323.76 µs]
+Found 2 outliers among 100 measurements (2.00%)
+  2 (2.00%) high mild
+Benchmarking handshake/full
+Benchmarking handshake/full: Warming up for 3.0000 s
+Benchmarking handshake/full: Collecting 100 samples in estimated 6.4343 s (10k iterations)
+Benchmarking handshake/full: Analyzing
+handshake/full          time:   [618.93 µs 622.66 µs 626.58 µs]
+Found 2 outliers among 100 measurements (2.00%)
+  2 (2.00%) high mild
+Benchmarking handshake/lite_pq
+Benchmarking handshake/lite_pq: Warming up for 3.0000 s
+Benchmarking handshake/lite_pq: Collecting 100 samples in estimated 7.0130 s (15k iterations)
+Benchmarking handshake/lite_pq: Analyzing
+handshake/lite_pq       time:   [451.10 µs 455.12 µs 459.65 µs]
+Found 5 outliers among 100 measurements (5.00%)
+  5 (5.00%) high mild
+Benchmarking handshake/full_pq
+Benchmarking handshake/full_pq: Warming up for 3.0000 s
+Benchmarking handshake/full_pq: Collecting 100 samples in estimated 8.0035 s (10k iterations)
+Benchmarking handshake/full_pq: Analyzing
+handshake/full_pq       time:   [770.26 µs 789.40 µs 814.65 µs]
+Found 12 outliers among 100 measurements (12.00%)
+  6 (6.00%) high mild
+  6 (6.00%) high severe
+Benchmarking handshake/lite_pq_composite
+Benchmarking handshake/lite_pq_composite: Warming up for 3.0000 s
+Benchmarking handshake/lite_pq_composite: Collecting 100 samples in estimated 9.9738 s (10k iterations)
+Benchmarking handshake/lite_pq_composite: Analyzing
+handshake/lite_pq_composite
+                        time:   [957.89 µs 963.47 µs 969.03 µs]
+Found 5 outliers among 100 measurements (5.00%)
+  2 (2.00%) low mild
+  3 (3.00%) high mild
+Benchmarking handshake/full_pq_composite
+Benchmarking handshake/full_pq_composite: Warming up for 3.0000 s
+Benchmarking handshake/full_pq_composite: Collecting 100 samples in estimated 5.0751 s (2300 iterations)
+Benchmarking handshake/full_pq_composite: Analyzing
+handshake/full_pq_composite
+                        time:   [2.1671 ms 2.1810 ms 2.1955 ms]
+Found 1 outliers among 100 measurements (1.00%)
+  1 (1.00%) high mild
+
+exit_msg=0
+   Compiling tmcp-eval v0.1.0 (G:\pavii-ade\research\tmcp-pq\crates\tmcp-eval)
+    Finished `bench` profile [optimized] target(s) in 21.99s
+     Running benches\pq_cost.rs (G:/pavii-ade/.cache/target/tmcp-pq-bench\release\deps\pq_cost-b00793314a5f7a4b.exe)
+Benchmarking pq_cost/stepup_eip712
+Benchmarking pq_cost/stepup_eip712: Warming up for 3.0000 s
+Benchmarking pq_cost/stepup_eip712: Collecting 100 samples in estimated 5.3063 s (66k iterations)
+Benchmarking pq_cost/stepup_eip712: Analyzing
+pq_cost/stepup_eip712   time:   [77.292 µs 80.242 µs 83.968 µs]
+Found 11 outliers among 100 measurements (11.00%)
+  7 (7.00%) high mild
+  4 (4.00%) high severe
+Benchmarking pq_cost/stepup_sol-ocm1
+Benchmarking pq_cost/stepup_sol-ocm1: Warming up for 3.0000 s
+Benchmarking pq_cost/stepup_sol-ocm1: Collecting 100 samples in estimated 5.0089 s (101k iterations)
+Benchmarking pq_cost/stepup_sol-ocm1: Analyzing
+pq_cost/stepup_sol-ocm1 time:   [49.620 µs 50.113 µs 50.721 µs]
+Found 4 outliers among 100 measurements (4.00%)
+  1 (1.00%) high mild
+  3 (3.00%) high severe
+Benchmarking pq_cost/stepup_sol-raw
+Benchmarking pq_cost/stepup_sol-raw: Warming up for 3.0000 s
+Benchmarking pq_cost/stepup_sol-raw: Collecting 100 samples in estimated 5.0707 s (101k iterations)
+Benchmarking pq_cost/stepup_sol-raw: Analyzing
+pq_cost/stepup_sol-raw  time:   [50.307 µs 50.912 µs 51.492 µs]
+Benchmarking pq_cost/delegation_eip191
+Benchmarking pq_cost/delegation_eip191: Warming up for 3.0000 s
+Benchmarking pq_cost/delegation_eip191: Collecting 100 samples in estimated 5.1392 s (71k iterations)
+Benchmarking pq_cost/delegation_eip191: Analyzing
+pq_cost/delegation_eip191
+                        time:   [72.271 µs 72.681 µs 73.137 µs]
+Found 2 outliers among 100 measurements (2.00%)
+  2 (2.00%) high mild
+Benchmarking pq_cost/composite_verify
+Benchmarking pq_cost/composite_verify: Warming up for 3.0000 s
+Benchmarking pq_cost/composite_verify: Collecting 100 samples in estimated 5.1851 s (50k iterations)
+Benchmarking pq_cost/composite_verify: Analyzing
+pq_cost/composite_verify
+                        time:   [104.19 µs 104.53 µs 104.91 µs]
+Found 4 outliers among 100 measurements (4.00%)
+  3 (3.00%) high mild
+  1 (1.00%) high severe
+Benchmarking pq_cost/ed25519_verify
+Benchmarking pq_cost/ed25519_verify: Warming up for 3.0000 s
+Benchmarking pq_cost/ed25519_verify: Collecting 100 samples in estimated 5.0487 s (116k iterations)
+Benchmarking pq_cost/ed25519_verify: Analyzing
+pq_cost/ed25519_verify  time:   [43.065 µs 43.229 µs 43.410 µs]
+Found 4 outliers among 100 measurements (4.00%)
+  3 (3.00%) high mild
+  1 (1.00%) high severe
+Benchmarking pq_cost/composite_sign
+Benchmarking pq_cost/composite_sign: Warming up for 3.0000 s
+Benchmarking pq_cost/composite_sign: Collecting 100 samples in estimated 5.7877 s (35k iterations)
+Benchmarking pq_cost/composite_sign: Analyzing
+pq_cost/composite_sign  time:   [162.72 µs 164.31 µs 166.03 µs]
+Found 6 outliers among 100 measurements (6.00%)
+  2 (2.00%) low mild
+  3 (3.00%) high mild
+  1 (1.00%) high severe
+Benchmarking pq_cost/kem_encaps
+Benchmarking pq_cost/kem_encaps: Warming up for 3.0000 s
+Benchmarking pq_cost/kem_encaps: Collecting 100 samples in estimated 5.0471 s (252k iterations)
+Benchmarking pq_cost/kem_encaps: Analyzing
+pq_cost/kem_encaps      time:   [19.762 µs 20.000 µs 20.307 µs]
+Found 5 outliers among 100 measurements (5.00%)
+  3 (3.00%) high mild
+  2 (2.00%) high severe
+Benchmarking pq_cost/kem_decaps
+Benchmarking pq_cost/kem_decaps: Warming up for 3.0000 s
+Benchmarking pq_cost/kem_decaps: Collecting 100 samples in estimated 5.0533 s (126k iterations)
+Benchmarking pq_cost/kem_decaps: Analyzing
+pq_cost/kem_decaps      time:   [40.002 µs 40.197 µs 40.391 µs]
+Found 5 outliers among 100 measurements (5.00%)
+  4 (4.00%) high mild
+  1 (1.00%) high severe
+
+exit_pq=0
+Thu Dec 10 11:03:47 IST 2026

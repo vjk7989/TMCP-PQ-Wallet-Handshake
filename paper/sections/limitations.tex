@@ -1,0 +1,134 @@
+\section{Limitations}\label{sec:limitations}
+\paragraph{What the hybrid KEM gives.}
+TMCP has no payload encryption.
+The hybrid KEM protects the MAC keys, and so protects message integrity.
+It does not protect the secrecy of content (T1).
+In our opinion, the harvest-now argument is weak for this protocol, and we do not rest the design on it.
+
+The per-message tag is HMAC-SHA256 with a 256-bit key and the full 32-byte tag.
+Generic quantum key search against a 256-bit key costs about $2^{128}$ operations.
+We claim no more than that generic bound.
+
+The hybrid configuration gives nothing against a quantum attacker that has recovered the long-term Ed25519 keys offline (T3).
+That attacker forges \texttt{sig\_s} and \texttt{sig\_c} and sits in the middle.
+Only the full PQ configuration resists it in our models.
+A deployment must put composite keys on every certificate from the trust anchor down.
+The transport below TMCP matters.
+The attacker of T1 sees the handshake only at a gateway that ends TLS, on a local transport or on a classical TLS link.
+
+\paragraph{Trusted base.}
+The claims rest on five parts that we trust and do not check (\S\ref{sec:problem}).
+The parts are the host and the wallet.
+They are also the CA or registry key, the RPC endpoint of an EIP-1271 check and the isolation of the Code Mode sandbox.
+A failure of one part breaks the claims that rest on it.
+Our harness has no sandbox, so it tests none of the isolation.
+
+\paragraph{Migration.}
+A deployment that moves to composite keys must remove the Ed25519 issuer key from every trust store.
+A store that keeps it accepts an Ed25519 certificate chain from that issuer.
+A quantum attacker that has recovered the key can then forge such a chain, and the composite certificates give no protection.
+The models do not cover this downgrade (\S\ref{sec:eval-proof}).
+
+\paragraph{Evidence keys.}
+The audit entries, the ledger votes, the tree heads and the revocations keep Ed25519 by design.
+A quantum attacker that recovers these keys can forge them later.
+They then lose their evidential value, even in the full PQ configuration.
+A MAC transcript is no evidence for a third party, so we do not argue from old transcripts.
+For these objects, composite keys exist only as a measurement (\S\ref{sec:eval-sig}), and we do not deploy them.
+
+\paragraph{Step-up.}
+The wallet keys are classical, because secp256k1 and Ed25519 are not post-quantum.
+The step-up adds a second, user-held key and no post-quantum security.
+A quantum attacker can forge a step-up for every wallet whose public key it knows.
+These are every Solana account, because the address is the key, and every Ethereum account that has sent a transaction.
+So the step-up gives no protection against that attacker, even with composite certificates.
+
+The signature binds the exact call.
+The text that the host builds names the tool, the full server identifier, a prefix of the argument hash and the expiry.
+The host asks the wallet to show it, and what a wallet shows depends on the wallet.
+The text does not show the arguments.
+
+So the step-up is tool-level consent that is blind to the arguments.
+It does not show that a recipient or an amount is the intended one.
+A wallet may show \texttt{bytes32 args} only as hex, and we ship no ERC-7730 descriptor for \texttt{TmcpStepUp}~\cite{tob7730}.
+
+A valid wallet signature does not show that a human reviewed the call.
+A software key, a wallet that signs by itself or a session-key permission can sign without a person.
+Our prototype uses software keys, and we do not test real wallets or users.
+
+Only the server policy triggers a step-up.
+A user cannot ask for the approval of a risky call on a server that does not ask for it.
+So the step-up protects the policy of the server that asks, and not the intent of the user in general.
+Each risky call needs its own approval: we mean one approval per call and not one per session.
+A program that an injected model writes can trigger many wallet prompts.
+That can teach users to approve without a look.
+
+We state no figure for how often a step-up occurs.
+Each stepped-up call also costs one refused call, one audit entry of the kind \texttt{deny} and one more round trip.
+
+The prototype does not specify how a host reaches a wallet.
+The path can be a browser extension, a wallet connection service or a hardware device.
+The delegation step-up appears to the user as a sign-in prompt.
+Wallets that bind sign-in to a web origin may warn on it or refuse it, because an MCP host has no web origin.
+Phantom checks the sign-in domain against the page host~\cite{siws}.
+We did not verify the behaviour of other wallets.
+
+On Solana, a sign-in API builds the message in the wallet.
+Our prototype signs the text bytes that the host builds.
+The EIP-1271 path trusts the RPC endpoint, because we have no state proofs, and we do not measure its cost.
+A compromised agent can replay a delegation step-up with the same token until the token expires (scenario A19).
+The step-up cannot stop a semantic attack, where the user approves a call whose text is true but whose purpose is harmful.
+
+\paragraph{Code Mode and agents.}
+The Code Mode prototype is a scripted Rust harness with constant arguments.
+It has no JavaScript sandbox and no model.
+So we test the mediation of the host, and not the isolation of a sandbox.
+The label rule of v1 is conservative and costs utility: after one secret read, Strict mode blocks every later cross-server call.
+We test the rule and do not prove it.
+
+A signed record proves the origin and the integrity of a tool definition, and not that the content is harmless.
+A registered publisher that signs a poisoned description gets it into the stubs and into the model context.
+CM2 does not stop that.
+We use the MCP specification of version 2025-11-25 and did not check other versions.
+
+\paragraph{Libraries and assurance.}
+The prototype pins \texttt{libcrux-ml-kem} and \texttt{libcrux-ml-dsa} at the exact version 0.0.12, which is pre-release software.
+For ML-KEM, the libcrux authors verify the arithmetic, the NTT, the serialization and the generic code with hax and F*.
+This covers the portable and AVX2 backends.
+For ML-DSA, they verify only the arithmetic, the NTT and the serialization.
+The proofs do not cover the sampling and the top-level sign and verify functions.
+
+We found no audit, and constant-time execution is best effort.
+We did not evaluate side channels.
+
+The ML-DSA library had four advisories in 2026.
+RUSTSEC-2026-0076 and RUSTSEC-2026-0077 concern the verification, and the fix is in version 0.0.8.
+RUSTSEC-2026-0125 and RUSTSEC-2026-0126 concern the AVX2 implementation, and the fix is in version 0.0.9.
+
+The pinned version 0.0.12 is newer than these fixes.
+A run of \texttt{cargo audit} on the lock file reports no advisory for it.
+We found no CMVP validation for either library, so the prototype is not an approved implementation in the sense of SP~800-227.
+The prototype does not zeroize the ML-KEM seed or the composite private key.
+
+We checked the code against three kinds of test vector.
+The first kind is the NIST ACVP vectors for ML-KEM key generation, encapsulation and decapsulation.
+The second kind is the ACVP vectors for ML-DSA-65 signature verification.
+The third kind is the RFC~10073 test vector.
+
+These vectors show functional agreement.
+They are not a CAVP or CMVP validation.
+We state these points as risks of the prototype and not of the protocol.
+
+\paragraph{Standards and proofs.}
+NIST IR~8547 \S4.1.1 and Table~2 deprecate EdDSA after 2030 and disallow it after 2035~\cite{ir8547}.
+So Ed25519 alone has a limited lifetime.
+Inside the composite signature, Ed25519 is a hedge next to an approved post-quantum component.
+IR~8547 \S3.2 treats dual signatures as a temporary measure~\cite{ir8547}.
+
+RFC~10073 states in \S9.2.2 that Composite ML-DSA is not SUF-CMA, so strong unforgeability does not hold~\cite{rfc10073}.
+The transcript hash covers each certificate and each tool record with its signature bytes.
+So a second valid signature on a certificate gives a different hash.
+The server signature covers that hash, so it does not carry over to the variant.
+The ProVerif models use ideal signatures and cannot express this property, and we make no claim about it.
+
+We did not read the full text of CA-MCPQ~\cite{yoon2025camcpq}, so we cannot say how far it overlaps with our handshake.

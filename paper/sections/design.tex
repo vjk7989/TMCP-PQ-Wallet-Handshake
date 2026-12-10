@@ -1,0 +1,44 @@
+\section{The Idea: Pay Once, Approve Once}\label{sec:design}
+Consider the session of the introduction.
+The session starts with one handshake.
+In the handshake, client and server run X25519 and ML-KEM-768 together and mix both secrets into the session keys.
+Every later message uses the same HMAC-SHA256 tag as in v1.
+So a message gets no extra byte and no extra public-key operation.
+The post-quantum cost is paid once.
+
+This protects the session keys against an attacker that is passive at the handshake and breaks X25519 during the session.
+Against an attacker that has recovered the long-term Ed25519 keys, the certificates must also use the composite scheme (\S\ref{sec:problem}).
+
+The agent then reaches the call to \texttt{transfer\_funds}.
+The server policy says that this call needs a wallet step-up.
+The host builds a short text from the call.
+The text names the tool, the full server id, the first 16 characters of the argument hash, and an expiry time.
+It does not show the arguments.
+
+The user reads that text in the wallet, if the wallet shows it, and signs it.
+The signed body also holds the session id, the context, the chain and the full argument hash.
+So the signature binds the exact call cryptographically, and it fits no other call.
+
+The user can check the tool name, the server and the expiry.
+The user cannot check the arguments from a hash prefix.
+So this is tool-level consent: it does not show that the recipient or the amount is the intended one.
+A host that shows the arguments can help, but then the user trusts that host (\S\ref{sec:problem}).
+
+The server rebuilds the body from the call it received.
+It checks the signature against the wallet in the user's certificate.
+The user approves one call, and only that call, with one wallet signature.
+A later risky call needs a new approval.
+
+Three design rules follow from this example.
+First, we reuse the standards and define only what they do not cover.
+The hybrid combiner has the form that SP~800-227 approves and the key order of RFC~10024.
+The composite signature follows RFC~10073.
+The delegation reuses CAIP-122, and the account name reuses CAIP-10.
+
+The one new object is the step-up body for a single call.
+We found no standard that binds a wallet approval to one agent tool call (\S\ref{sec:related}).
+
+Second, both sides build every signed byte string from values they already hold.
+So the server never parses a signed text.
+Third, the generated code never holds a key or a signature.
+In Code Mode, the supervisor holds the TMCP host, and the sandbox sees only typed stubs (\S\ref{sec:codemode}).

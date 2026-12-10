@@ -1,0 +1,27 @@
+[package]
+name = "tmcp-proto"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+tmcp-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ed25519-dalek.workspace = true
+x25519-dalek.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+rand.workspace = true
+thiserror.workspace = true
+
+[features]
+# Off by default: exposes `seal_raw` and `ctx_hash` for the attack-suite adversary (a key
+# holder). Not part of the protocol API.
+adversary = []
+
+[dev-dependencies]
+proptest.workspace = true
+k256.workspace = true
+sha3.workspace = true
+bs58.workspace = true

@@ -1,0 +1,36 @@
+{
+  "title": "Pay Once, Approve Once: Handshake-Only Post-Quantum Protection and Chain-Agnostic Wallet Step-Up for Agent Tool Calls",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "<p>Agents call tools through the Model Context Protocol (MCP). TMCP v1 protects each message of a session with a MAC under keys from an X25519 handshake. A server cannot check that the user approved a risky call. A quantum computer would break X25519 and also the Ed25519 certificate keys. A hybrid key exchange alone protects the session keys only against a passive attacker that breaks X25519 during the session.</p><p>TMCP-PQ pays for post-quantum protection once, in the handshake. It combines X25519 with ML-KEM-768. In a second configuration, it puts composite ML-DSA-65 and Ed25519 keys on every certificate. The user's wallet, on an Ethereum-style or Solana chain, approves one tool call by tool name, server and argument hash.</p><p>In the symbolic model, ProVerif proves 117 queries in 14 models, 95 of them in 11 new models. The full configuration keeps the v1 queries true when every X25519 secret and every Ed25519 key leaks. The configuration with Ed25519 certificates fails under the same leak. The hybrid KEM adds 2272 raw bytes to a handshake. On one machine, it adds 126.6 µs (LITE) or 150.4 µs (FULL) to the handshake time. A later message gets no new member.</p><p>The paper (paper/pdf/) and figures are licensed CC BY 4.0. The code, ProVerif models, tests and scripts are licensed Apache-2.0.</p>",
+  "creators": [
+    {
+      "name": "Tadepalli, Vijaya Krishna",
+      "affiliation": "Buckleson"
+    }
+  ],
+  "license": "cc-by-4.0",
+  "keywords": [
+    "Model Context Protocol",
+    "AI agent security",
+    "post-quantum cryptography",
+    "ML-KEM",
+    "ML-DSA",
+    "hybrid key exchange",
+    "wallet signatures",
+    "formal verification",
+    "ProVerif"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/vjk7989/TMCP-PQ-Wallet-Handshake",
+      "relation": "isSupplementedBy",
+      "scheme": "url"
+    },
+    {
+      "identifier": "10.5281/zenodo.25034023",
+      "relation": "continues",
+      "scheme": "doi"
+    }
+  ]
+}

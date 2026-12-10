@@ -1,0 +1,6 @@
+target/
+paper/build/
+*.pdf
+!paper/figures/*.pdf
+__pycache__/
+!paper/pdf/*.pdf

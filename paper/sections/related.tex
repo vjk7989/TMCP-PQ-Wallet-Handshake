@@ -1,0 +1,93 @@
+\section{Related Work}\label{sec:related}
+We group the work by the question that it answers.
+We cite only what we read at the source.
+Where we read only an abstract, we say so at the citation.
+
+\paragraph{Post-quantum and hybrid standards.}
+FIPS~203 and FIPS~204 define ML-KEM and ML-DSA~\cite{fips203,fips204}.
+SP~800-227 states which combiners of KEM secrets NIST approves~\cite{sp800227}.
+NIST IR~8547 sets the deprecation dates for EdDSA in \S4.1.1 and Table~2~\cite{ir8547}.
+RFC~10024 defines the hybrid group X25519MLKEM768 for TLS~1.3, and RFC~9954 defines the concatenation of shares and secrets~\cite{rfc10024,rfc9954}.
+We reuse their combiner order and form for the session key of an application protocol.
+We do not change TLS.
+
+X-Wing is a hybrid KEM with a SHA3-256 combiner in an individual draft~\cite{xwing}.
+We chose the HKDF form of the RFCs over it.
+RFC~10073 defines composite ML-DSA signatures for X.509~\cite{rfc10073}.
+We reuse its construction byte for byte for protocol signatures.
+We do not use X.509.
+
+\paragraph{Analysis of hybrid key exchange.}
+Giacon et al.\ study combiners that keep CCA security~\cite{giacon2018}.
+Bindel et al.\ give a hybrid key-exchange model for adversaries that change over time~\cite{bindel2019}.
+We read only the abstracts of both, and we do not claim that our combiner meets their definitions.
+Bhargavan et al.\ verified PQXDH and found an issue with an unbound encapsulation key~\cite{bhargavan2024pqxdh}.
+We read only the abstract of that paper.
+
+Cremers et al.\ study binding properties of KEMs~\cite{cremers2024kems}.
+We read only the abstract of that paper.
+Schmieg shows that ML-KEM lacks two of them for malformed private keys~\cite{schmieg2024}.
+Kobeissi analyses standalone and hybrid ML-KEM in TLS~1.3 with ProVerif~\cite{kobeissi2026fatt}.
+We read only the abstracts of both.
+
+We use these results as design inputs.
+We bind the public values and the ciphertext in the signed transcript, and we keep seed-form private keys.
+Our models cover an application protocol with a signed offer and a KEM pin.
+
+\paragraph{Downgrade.}
+Han reports that removal of a hybrid key exchange causes no functional failure.
+An agent followed a planted note to a downgrade in 40 of 40 episodes~\cite{nothingbreaks2026}.
+This result motivates our signed offer and our KEM pin.
+
+\paragraph{Post-quantum protocols for agents.}
+CA-MCPQ proposes post-quantum mutual authentication, KEM-derived session keys and authenticated sequencing for MCP agents~\cite{yoon2025camcpq}.
+The full text was not available to us, so we know only its abstract.
+We cannot compare algorithms, sizes or proofs.
+We make no claim of priority over CA-MCPQ.
+
+QSC is a design paradigm~\cite{qsc2026}.
+Its use of the word hybrid means post-quantum cryptography with quantum key distribution or random number generation.
+Our hybrid combines a classical and a post-quantum algorithm.
+
+\paragraph{Wallet authority for agents.}
+Closure checks, in the wallet, that an agent payment object fits a mandate~\cite{closure2026}.
+MandateLock commits an EIP-3009 nonce to a mandate~\cite{mandatelock2026}.
+Both cover payments on EVM chains, and neither binds a call to an MCP session, tool or argument.
+Closure also checks the meaning of a payment against a mandate, with caps and payees.
+TMCP-PQ checks no meaning: it binds bytes only.
+
+Whisper attacks on AP2 shopping agents motivate a single-use token bound to session, cart hash, merchant, nonce and expiry~\cite{whisper2026}.
+This binding has the same structure as the binding of our body to session, arguments, server and nonce.
+
+We differ in three points.
+Our key is a wallet key that the user holds and registers in the certificate.
+The encodings are chain-agnostic.
+The object is an MCP tool call.
+
+A systematic analysis of AP2 recommends that every MCP call carry a signature with caller identity, and a per-transaction capability token~\cite{ap2analysis2026}.
+It gives no message schema.
+
+Liu proposes a single-use approval bound to the request digest and protected by a MAC~\cite{invariants2026}.
+Liu notes that a valid MAC does not show that a human reviewed the action.
+The same holds for our wallet signature.
+A software key, a wallet that signs by itself or a session-key permission can sign without a person.
+The prototype uses software keys.
+
+This is the closest work on per-call approval.
+Our approval is a user wallet signature, it is chain-agnostic, and it covers Code Mode.
+Yan et al.\ show blind message attacks on Web3 sign-in~\cite{blindmsg2024}.
+For this reason, our messages bind domain, nonce and session.
+
+We found no work that defines a chain-agnostic step-up bound to one MCP tool call.
+We reuse CAIP-2, CAIP-10 and CAIP-122~\cite{caip2,caip10,caip122} and ERC-4361~\cite{erc4361}.
+We also reuse the idea of ERC-5573~\cite{erc5573}, EIP-712~\cite{eip712}, ERC-1271~\cite{erc1271} and the Solana off-chain message format~\cite{solocm}.
+
+\paragraph{Code Mode.}
+Cloudflare introduced Code Mode and a server-side variant~\cite{codemode2025,codemodemcp2026}.
+We read only the abstract of the second post.
+
+Its documentation places authorization in each upstream handler or host callback~\cite{cfcodemodedocs}.
+Felendler et al.\ list attack classes for MCP with code execution, and defences such as sandboxes and validation~\cite{cemcp2026}.
+We did not read the full text.
+Their defences do not focus on per-call approval or signed tools, as far as we read.
+We add the placement of keys, stubs from verified records and approval of the exact generated call.

@@ -1,0 +1,10 @@
+bench,median_ns,ci_low_ns,ci_high_ns
+pq_cost/stepup_eip712,77218.0,76871.2,77762.6
+pq_cost/stepup_sol-ocm1,49171.4,48977.1,49429.0
+pq_cost/stepup_sol-raw,49723.3,49316.2,50474.4
+pq_cost/delegation_eip191,71792.3,71249.4,72274.3
+pq_cost/composite_verify,103738.1,103576.0,104070.5
+pq_cost/ed25519_verify,43005.7,42868.8,43173.3
+pq_cost/composite_sign,165665.3,163897.0,168342.9
+pq_cost/kem_encaps,19681.5,19532.7,19844.0
+pq_cost/kem_decaps,39730.4,39577.4,40004.4

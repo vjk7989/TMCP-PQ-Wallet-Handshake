@@ -1,0 +1,93 @@
+(* MUTANT no_get_accept: client phase-1 check removed: accepts every server id, revoked or not.
+   EXPECT-FALSE: not (event(ClientRevokes(s)) && event(ClientAccept(s))) *)
+
+(* TMCP P3: revocation is respected after finality (spec sections 8 and 10).
+   N = 4 validators (f = 1).  Validators 1-3 are honest (private keys); validator 4
+   is compromised (its key is public).  The issuer is honest.  A Revoke(S) tx is in
+   the header directly: header = (height, prev, S, issuer_sig).  Honest validators
+   vote (sign (header, "tmcp1/vote")) only after verifying the issuer signature over
+   (S, "tmcp1/revoke").  One client, in phase 0, accepts a light proof with 3 votes
+   from 3 DISTINCT genesis validators and keeps S (it emits ClientRevokes(S)).  In
+   phase 1 it rejects server S and accepts any other server id.  The client does
+   not check the issuer signature itself: only the validator quorum stands between
+   the attacker and a forged revocation.
+
+   Main claim: ClientRevokes(s) && ClientAccept(s) ==> false (a revoked server is
+   never accepted once the client has the final Revoke), plus: a revocation reaches
+   the client only if the honest issuer made it, and a rejection follows an ingest.
+
+   What the quorum does here: with 1 compromised validator the model needs
+   quorum > #compromised (f+1 = 2).  A quorum of 3 = 2f+1 matters only for fork
+   safety (two conflicting final headers), which this model does not express; the
+   Rust tests (G1) cover it.  The vote tag is not load-bearing here, because
+   validator keys sign only votes.
+
+   NOT modelled: consensus liveness (the attacker may withhold proofs, so a client
+   that never ingests the Revoke is outside this property), timestamps, ledger
+   height order / proposer rotation, one vote per height, fork/equivocation, prev
+   linkage, Merkle paths and tx_root binding (the tx is in the header directly;
+   G2 tests cover Merkle), more than one revocation per client in the strong query
+   (the client keeps a single variable s, not a table; a table would need
+   ProVerif's else-branch over-approximation and cannot state the claim). *)
+
+free c: channel.
+free idR, idOK, tagV, tagR: bitstring.
+free skIss, sk1, sk2, sk3: bitstring [private].
+free sk4: bitstring.                          (* compromised validator *)
+
+fun pk(bitstring): bitstring.
+fun sign(bitstring, bitstring): bitstring.
+fun checksign(bitstring, bitstring): bitstring
+  reduc forall m: bitstring, k: bitstring; checksign(sign(m, k), pk(k)) = m.
+
+table genesis(bitstring).                     (* genesis validator public keys *)
+
+event IssuerRevoked(bitstring).
+event HonestVote(bitstring).
+event ClientRevokes(bitstring).
+event ClientAccept(bitstring).
+event ClientReject(bitstring).
+
+(* 1. a revocation reaches the client table only if the honest issuer revoked it *)
+query s: bitstring; event(ClientRevokes(s)) ==> event(IssuerRevoked(s)).
+(* honest validators vote only for genuine revocations *)
+query s: bitstring; event(HonestVote(s)) ==> event(IssuerRevoked(s)).
+(* 2. main claim: a revoked server is never accepted afterwards *)
+query s: bitstring; event(ClientRevokes(s)) && event(ClientAccept(s)) ==> false.
+(* a rejection happens only after a real ingest, and only for a genuine revocation *)
+query s: bitstring; event(ClientReject(s)) ==> event(ClientRevokes(s)).
+query s: bitstring; event(ClientReject(s)) ==> event(IssuerRevoked(s)).
+
+let Issuer() =                                (* revokes only idR *)
+  event IssuerRevoked(idR);
+  out(c, (idR, sign((idR, tagR), skIss))).
+
+let Validator(sk: bitstring) =
+  !( in(c, (h: bitstring, prev: bitstring, s: bitstring, rsig: bitstring));
+     if checksign(rsig, pk(skIss)) = (s, tagR) then
+     event HonestVote(s);
+     out(c, (pk(sk), sign(((h, prev, s, rsig), tagV), sk))) ).
+
+let Client() =                                (* one client, one revocation *)
+  in(c, (h: bitstring, prev: bitstring, s: bitstring, rsig: bitstring,
+         p1: bitstring, v1: bitstring, p2: bitstring, v2: bitstring,
+         p3: bitstring, v3: bitstring));
+  get genesis(=p1) in get genesis(=p2) in get genesis(=p3) in
+  if p1 <> p2 && p1 <> p3 && p2 <> p3 then
+  if checksign(v1, p1) = ((h, prev, s, rsig), tagV) then
+  if checksign(v2, p2) = ((h, prev, s, rsig), tagV) then
+  if checksign(v3, p3) = ((h, prev, s, rsig), tagV) then
+  event ClientRevokes(s);
+  phase 1;                                    (* handshakes with any server id x *)
+  !( in(c, x: bitstring);
+     event ClientAccept(x) ).
+
+process
+  insert genesis(pk(sk1)); insert genesis(pk(sk2)); insert genesis(pk(sk3));
+  insert genesis(pk(sk4));
+  out(c, sk4);
+  ( Issuer() | Validator(sk1) | Validator(sk2) | Validator(sk3) | Client() )
+
+(* Sanity variant (not a query file): quorum lowered to 1 -- Ingest takes one vote
+   (p1, v1) and drops the p2/p3 checks.  Then `ClientRevokes(s) ==> IssuerRevoked(s)`
+   becomes false: the attacker signs any header with sk4. *)

@@ -1,0 +1,17 @@
+\section{Conclusion}\label{sec:conclusion}
+We extended TMCP with a hybrid handshake, composite certificate signatures, a chain-agnostic wallet step-up and a Code Mode profile.
+The hybrid KEM with Ed25519 certificates protects the session keys only against a passive attacker that breaks X25519 during the session.
+The full PQ configuration has composite keys on every certificate.
+In the symbolic model, it keeps the v1 queries true when every X25519 secret and every Ed25519 key leaks.
+A mutant with Ed25519 certificates fails under the same leak.
+
+ProVerif proves 117 queries in 14 models, and each of 58 mutants makes one query false.
+The hybrid KEM adds 2272 raw bytes to a handshake, and a composite signature adds 3309 raw bytes.
+A later message gets no new member.
+The wallet step-up binds one tool call but shows the user no arguments.
+
+On one machine, the hybrid KEM adds \tmd{handshake/lite_pq}{handshake/lite}~$\mu$s to a LITE handshake and \tmd{handshake/full_pq}{handshake/full}~$\mu$s to a FULL handshake.
+At 5 of 6 points, the 95~\% CIs of the per-message time of a classical and a hybrid session overlap.
+At the sixth point, the hybrid session is faster.
+Each measured step-up verification takes less than 1~ms: EIP-712, \texttt{sol-ocm1} and \texttt{sol-raw}.
+We did not measure EIP-1271.

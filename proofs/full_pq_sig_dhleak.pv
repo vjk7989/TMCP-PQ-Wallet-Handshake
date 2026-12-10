@@ -1,0 +1,219 @@
+(* TMCP FULL-PQ handshake: FULL-PQ, composite certs and signatures everywhere, joint leak (the quantum attacker of the paper)
+
+   Purpose: the headline of the full PQ configuration for FULL.  The 10 v1 FULL queries
+   (3 secrecy, 1, 2, 3, 6, 7, 5, 5b) and KEM agreement must stay true against an attacker that
+   holds EVERY honest X25519 secret AND every honest Ed25519 signing key (registry, user,
+   agent, server).  It cannot break ML-KEM-768 or ML-DSA-65.
+
+   Base: proofs/full_pq_dhleak.pv (hybrid KEM, all X25519 ephemerals leaked) with composite
+   signatures as in spec-pq.md section 4 (alg mldsa65-ed25519) on EVERY signature of the
+   handshake and on every key from the trust anchor down.  Attacker, honest and compromised
+   parties, delegation, ctx binding, T and the session-key abstraction: exactly as in
+   full_pq_dhleak.pv; its header and that of full.pv (including NOT-modelled lists) apply
+   unchanged.
+
+   What is changed (and only this):
+   - every honest key is a pair: registry (skRE, skRM), user (skUE, skUM), agent (skAE, skAM),
+     server (skSE, skSM); its composite public key is (edpk(skXE), mlpk(skXM));
+   - csign(m, ke, km) = (edsign(m, ke), mlsign(m, km)); ccheck(s, (edpk(ke), mlpk(km))) = m
+     is the only way to verify and succeeds iff BOTH halves verify under the two halves of
+     the composite key (a destructor, so a signature missing a half, or with halves from two
+     different messages, is rejected);
+   - the server cert certS, the agent cert certA and the user cert certU are composite
+     signatures of the composite registry on (tag, id, composite pk); the delegation d is
+     composite under the user's composite key; sig_s and sig_c are composite under the
+     server's and the agent's composite keys.  The registry is the composite issuer: every
+     verification of a cert uses the composite registry key;
+   - compromised parties (skU2, skA2, skB): the attacker owns them, so both halves of each are
+     the same attacker-known name: pk = (edpk(k), mlpk(k)); their certs are composite
+     registry signatures that the attacker is given;
+   - joint leak (the quantum attacker): out(c, (skRE, skUE, skAE, skSE)), all four honest
+     Ed25519 keys, before anything runs, AND out(c, xs) / out(c, xc) right after dh as in
+     full_pq_dhleak.pv.  No ML-DSA key and no ML-KEM dk is leaked: a leak of the ML halves
+     is a different threat (lite_pq_sig_mlleak.pv for LITE).
+   Composite message and abstraction: as in lite_pq_sig.pv: both halves sign the same
+   abstract value; the composite prefix, label, SHA-512 pre-hash and the ML-DSA context
+   string are not modelled; halves of different messages cannot be spliced.
+   Consequence: authentication, delegation and secrecy rest on the ML-DSA halves of the
+   cert chain and signatures and on the ML-KEM shared secret.
+
+   NOT modelled (in addition to full_pq_dhleak.pv): alg downgrade (a cert with alg ed25519 for
+   the same id: the model has composite certs only, also for the compromised parties);
+   mixed-alg chains (every key from the anchor down is composite); the real wire format of
+   composite keys and signatures; leaks in the middle of a session; the classical TLS layer.
+
+   Mutant (mutants/): full_pq_sig_dhleak_agent_ed_only.pv: the agent's cert key and sig_c
+   are Ed25519 only (the registry signature on the agent cert stays composite).  Under the
+   joint leak the attacker holds skAE, so it forges sig_c: an agent-authentication query
+   (2) must become false.
+*)
+
+free c: channel.
+const g: bitstring.
+free c2s, s2c, tagHS, tagFin, tagU, tagA, tagS, idU, idA, idS, idU2, idA2, idB, scope: bitstring.
+free ts1, ts2, ts3: bitstring [private].
+free skRE, skRM, skUE, skUM, skAE, skAM, skSE, skSM: bitstring [private].
+free skU2, skA2, skB: bitstring.              (* compromised keys: both halves = this name *)
+
+fun exp(bitstring, bitstring): bitstring.
+equation forall x: bitstring, y: bitstring; exp(exp(g, x), y) = exp(exp(g, y), x).
+fun h(bitstring): bitstring.
+fun mac(bitstring, bitstring): bitstring.
+fun kc2s(bitstring, bitstring): bitstring.
+fun ks2c(bitstring, bitstring): bitstring.
+fun senc(bitstring, bitstring): bitstring.
+fun sdec(bitstring, bitstring): bitstring
+  reduc forall x: bitstring, k: bitstring; sdec(senc(x, k), k) = x.
+
+(* the two halves of composite signatures: two keys, two signing functions *)
+fun edpk(bitstring): bitstring.
+fun edsign(bitstring, bitstring): bitstring.
+fun mlpk(bitstring): bitstring.
+fun mlsign(bitstring, bitstring): bitstring.
+fun ccheck(bitstring, bitstring): bitstring
+  reduc forall m: bitstring, ke: bitstring, km: bitstring;
+    ccheck((edsign(m, ke), mlsign(m, km)), (edpk(ke), mlpk(km))) = m.
+letfun csign(m: bitstring, ke: bitstring, km: bitstring) = (edsign(m, ke), mlsign(m, km)).
+fun edcheck(bitstring, bitstring): bitstring       (* only used by the mutants *)
+  reduc forall m: bitstring, k: bitstring; edcheck(edsign(m, k), edpk(k)) = m.
+
+(* ML-KEM-768 as a non-commutative KEM *)
+fun kpk(bitstring): bitstring.                 (* decapsulation key dk -> encapsulation key ek *)
+fun kss(bitstring, bitstring): bitstring.      (* (ek, r) -> shared secret *)
+fun kct(bitstring, bitstring): bitstring.      (* (ek, r) -> ciphertext *)
+fun kdec(bitstring, bitstring): bitstring
+  reduc forall k: bitstring, r: bitstring; kdec(k, kct(kpk(k), r)) = kss(kpk(k), r).
+fun choosekem(bitstring): bitstring.  (* server KEM policy: kem offer -> chosen kem *)
+
+event ServerChoseKem(bitstring, bitstring, bitstring).
+event ClientFinishKem(bitstring, bitstring, bitstring).
+event UserDelegated(bitstring, bitstring).
+event ServerRunning(bitstring, bitstring, bitstring).
+event ClientFinish(bitstring, bitstring, bitstring).
+event ClientFinishCtx(bitstring, bitstring, bitstring, bitstring).
+event ServerAcceptAgent(bitstring, bitstring, bitstring, bitstring).
+event ClientSendCall(bitstring, bitstring, bitstring).
+event ServerAcceptCall(bitstring, bitstring, bitstring).
+event ServerSendS2C(bitstring, bitstring, bitstring).
+event ClientAcceptS2C(bitstring, bitstring, bitstring).
+
+(* 4. session key secrecy, honest agent with honest server (decryptable witnesses) *)
+query attacker(ts1).
+query attacker(ts2).
+query attacker(ts3).
+(* 1. injective server -> client authentication *)
+query sid: bitstring;
+  inj-event(ClientFinish(idA, idS, sid)) ==> inj-event(ServerRunning(idA, idS, sid)).
+(* 2. injective client -> server authentication of the agent and its context *)
+query sid: bitstring, ctx: bitstring;
+  inj-event(ServerAcceptAgent(idA, idS, sid, ctx)) ==> inj-event(ClientFinishCtx(idA, idS, sid, ctx)).
+(* 3. context binding of calls *)
+query sid: bitstring, u: bitstring, hd: bitstring, rk: bitstring, m: bitstring;
+  event(ServerAcceptCall(sid, (sid, u, idA, hd, rk), m))
+    ==> event(ClientSendCall(sid, (sid, u, idA, hd, rk), m)).
+(* 6. injective authenticity of s2c responses under the context *)
+query sid: bitstring, ctx: bitstring, m: bitstring;
+  inj-event(ClientAcceptS2C(sid, ctx, m)) ==> inj-event(ServerSendS2C(sid, ctx, m)).
+(* 7. server-side agent binding: no unknown-key-share *)
+query a: bitstring, sid: bitstring, ctx: bitstring;
+  event(ServerAcceptAgent(a, idS, sid, ctx)) && event(ClientFinish(idA, idS, sid)) ==> a = idA.
+(* 5. delegation: the user in the accepted ctx (honest user) really delegated to A *)
+query sid: bitstring, hd: bitstring, rk: bitstring;
+  event(ServerAcceptAgent(idA, idS, sid, (sid, idU, idA, hd, rk))) ==> event(UserDelegated(idU, idA)).
+
+(* 8. KEM agreement (anti-downgrade) *)
+query k: bitstring, o: bitstring;
+  event(ClientFinishKem(idS, k, o)) ==> event(ServerChoseKem(idS, k, o)).
+
+let User() =                                  (* U delegates to idA only *)
+  event UserDelegated(idU, idA);
+  out(c, csign((idU, idA, scope), skUE, skUM)).
+
+(* 5b. the delegation names the agent that the server accepted *)
+query a: bitstring, sid: bitstring, hd: bitstring, rk: bitstring;
+  event(ServerAcceptAgent(a, idS, sid, (sid, idU, a, hd, rk))) ==> event(UserDelegated(idU, a)).
+
+let Server() =
+  in(c, (nc: bitstring, epkc: bitstring, ekc: bitstring, koffer: bitstring, certA: bitstring, certU: bitstring, d: bitstring));
+  let (=tagA, a: bitstring, pkA: bitstring) = ccheck(certA, (edpk(skRE), mlpk(skRM))) in
+  let (=tagU, u: bitstring, pkU: bitstring) = ccheck(certU, (edpk(skRE), mlpk(skRM))) in
+  let (=u, =a, sc: bitstring) = ccheck(d, pkU) in
+  new ns: bitstring;
+  new xs: bitstring;
+  new r: bitstring;
+  let kem = choosekem(koffer) in
+  let ss = kss(ekc, r) in
+  let ct = kct(ekc, r) in
+  let epks = exp(g, xs) in
+  let certS = csign((tagS, idS, (edpk(skSE), mlpk(skSM))), skRE, skRM) in
+  let ext = h((certA, certU, d, certS)) in
+  let T = (nc, epkc, ekc, koffer, kem, ct, ns, epks, h(certS), ext) in
+  let sid = h(T) in
+  event ServerRunning(a, idS, sid);
+  event ServerChoseKem(idS, kem, koffer);
+  out(c, (certS, kem, ct, ns, epks, csign((tagHS, sid), skSE, skSM)));
+  let dh = exp(epkc, xs) in
+  out(c, xs);   (* DH leak *)
+  let ikm = (ss, dh) in
+  let k1 = kc2s(ikm, (nc, ns, sid)) in
+  let k2 = ks2c(ikm, (nc, ns, sid)) in
+  in(c, (ctx: bitstring, sigc: bitstring));
+  let (=sid, =u, =a, =h(d), risk: bitstring) = ctx in
+  if ccheck(sigc, pkA) = (tagFin, h((sid, h(ctx)))) then
+  event ServerAcceptAgent(a, idS, sid, ctx);
+  ( ( if a = idA then out(c, senc(ts3, k2)) )
+  | !( in(c, m: bitstring);
+       new n: bitstring;
+       event ServerSendS2C(sid, ctx, m);
+       out(c, (sid, s2c, n, m, mac(k2, (sid, s2c, n, m, h(ctx))))) )
+  | ( in(c, (sid2: bitstring, dir: bitstring, n2: bitstring, m2: bitstring, t2: bitstring));
+      if sid2 = sid && dir = c2s && t2 = mac(k1, (sid2, dir, n2, m2, h(ctx))) then
+      event ServerAcceptCall(sid, ctx, m2) ) ).
+
+let Agent() =
+  in(c, (expected: bitstring, u: bitstring, certU: bitstring, d: bitstring, koffer: bitstring));
+  let certA = csign((tagA, idA, (edpk(skAE), mlpk(skAM))), skRE, skRM) in
+  new nc: bitstring;
+  new xc: bitstring;
+  new dkc: bitstring;
+  let epkc = exp(g, xc) in
+  let ekc = kpk(dkc) in
+  out(c, (nc, epkc, ekc, koffer, certA, certU, d));
+  in(c, (certS: bitstring, kem: bitstring, ct: bitstring, ns: bitstring, epks: bitstring, sigs: bitstring));
+  let (=tagS, =expected, pks: bitstring) = ccheck(certS, (edpk(skRE), mlpk(skRM))) in
+  let ext = h((certA, certU, d, certS)) in
+  let T = (nc, epkc, ekc, koffer, kem, ct, ns, epks, h(certS), ext) in
+  let sid = h(T) in
+  if ccheck(sigs, pks) = (tagHS, sid) then
+  let dh = exp(epks, xc) in
+  out(c, xc);   (* DH leak *)
+  let ss = kdec(dkc, ct) in
+  let ikm = (ss, dh) in
+  let k1 = kc2s(ikm, (nc, ns, sid)) in
+  let k2 = ks2c(ikm, (nc, ns, sid)) in
+  new risk: bitstring;
+  let ctx = (sid, u, idA, h(d), risk) in
+  event ClientFinish(idA, expected, sid);
+  event ClientFinishKem(expected, kem, koffer);
+  event ClientFinishCtx(idA, expected, sid, ctx);
+  out(c, (ctx, csign((tagFin, h((sid, h(ctx)))), skAE, skAM)));
+  ( ( if expected = idS then out(c, (senc(ts1, k1), senc(ts2, k2))) )
+  | ( in(c, (sid2: bitstring, d2: bitstring, n2: bitstring, m2: bitstring, t2: bitstring));
+      if sid2 = sid && d2 = s2c && t2 = mac(k2, (sid2, d2, n2, m2, h(ctx))) then
+      if expected = idS then event ClientAcceptS2C(sid, ctx, m2) )
+  | !( in(c, m: bitstring);
+       new n: bitstring;
+       event ClientSendCall(sid, ctx, m);
+       out(c, (sid, c2s, n, m, mac(k1, (sid, c2s, n, m, h(ctx))))) ) ).
+
+process
+  out(c, ((edpk(skRE), mlpk(skRM)), (edpk(skSE), mlpk(skSM)), (edpk(skAE), mlpk(skAM)), (edpk(skUE), mlpk(skUM))));
+  out(c, (skU2, skA2, skB));
+  out(c, (skRE, skUE, skAE, skSE));   (* all honest Ed25519 keys: registry, user, agent, server *)
+  out(c, (csign((tagU, idU, (edpk(skUE), mlpk(skUM))), skRE, skRM),
+          csign((tagU, idU2, (edpk(skU2), mlpk(skU2))), skRE, skRM),
+          csign((tagA, idA2, (edpk(skA2), mlpk(skA2))), skRE, skRM),
+          csign((tagS, idB, (edpk(skB), mlpk(skB))), skRE, skRM),
+          csign((tagA, idA, (edpk(skAE), mlpk(skAM))), skRE, skRM),
+          csign((tagS, idS, (edpk(skSE), mlpk(skSM))), skRE, skRM)));
+  ( User() | !Server() | !Agent() )

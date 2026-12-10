@@ -1,0 +1,637 @@
+\section{Evaluation}\label{sec:eval}
+Each subsection answers one contribution.
+It states the hypothesis, the setup, the result and what the result means.
+Every number in a table or a figure comes from a CSV file or a ProVerif log that a script makes.
+
+\subsection{Formal analysis}\label{sec:eval-proof}
+\emph{Hypothesis H1:}
+In the hybrid configuration, the queries of the v1 handshake stay true when the X25519 secrets leak.
+They also stay true, in a separate case, when the ML-KEM keys leak.
+Key secrecy fails when both leak.
+A model without one binding of the transcript makes a query false.
+
+\emph{Hypothesis H1b:}
+In the full PQ configuration, the v1 queries stay true when the attacker holds every X25519 secret and every Ed25519 secret key.
+They also stay true when the attacker holds the ML-DSA keys and the Ed25519 keys are intact.
+The same attacker breaks the configuration with Ed25519 certificates.
+The claim that a session resists a quantum attacker rests on the joint-leak models of H1b.
+It does not rest on the models of H1.
+
+\emph{Model:}
+We write the models in ProVerif 2.05~\cite{blanchet2016proverif}.
+The attacker is the Dolev-Yao attacker.
+It owns the network, runs any number of sessions, and holds the keys of a compromised server.
+In FULL it also holds the keys of a compromised user and a compromised agent.
+Hash functions and signatures are ideal.
+ML-KEM is an ideal KEM: the shared secret comes only from the encapsulation key with its randomness, or from the decapsulation key with the ciphertext.
+
+The models omit the TLS layer under the transport, because the attacker owns the channel.
+
+\emph{Abstractions:}
+HKDF over $ss_{\mathrm{mlkem}}\,\|\,ss_{\mathrm{x25519}}$ is a random oracle on the pair, with HMAC-SHA256 as the extract step.
+So the session key is secret unless the attacker can compute both parts.
+We assume that the extract step is a dual PRF in its message input, as RFC~9954 states for its combiner.
+We do not prove that.
+A composite signature is two signatures on the same message, and the client checks both.
+An attacker cannot splice the two halves of one signature from two messages.
+
+A leak is a line that publishes a secret.
+The X25519 variant publishes every X25519 ephemeral secret right after its use.
+The KEM variant publishes every decapsulation key.
+The Ed25519 leak publishes the Ed25519 secret keys before the run starts.
+The ML-DSA leak does the same for the ML-DSA secret keys.
+
+The time of each leak follows the attacker of T1 and T3.
+A later quantum break gives the ephemeral secret of a recorded handshake only after that handshake.
+The attacker knows the long-term keys from the start.
+
+\begin{table}[t]
+\centering
+\caption{Models and queries. Every query is true. The 11 new models hold 95 queries. ``All four Ed25519 keys'' are those of registry, user, agent and server. The three v1 models (LITE 7, FULL 10, revocation 5) add 22, so the total is 117 in 14 models. The gate also runs \texttt{smoke.pv}, a tool check with one query on an empty process. We do not count it.}
+\label{tab:models}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lp{4.1cm}r@{}}
+\toprule
+Model & The attacker also holds & Queries \\
+\midrule
+\texttt{lite\_pq} & nothing & 8 \\
+\texttt{lite\_pq\_dhleak} & all X25519 ephemeral secrets & 8 \\
+\texttt{lite\_pq\_kemleak} & all ML-KEM decapsulation keys & 8 \\
+\texttt{lite\_pq\_sig} & Ed25519 keys of issuer and server & 8 \\
+\texttt{lite\_pq\_sig\_dhleak} & all X25519 secrets and both Ed25519 keys & 8 \\
+\texttt{lite\_pq\_sig\_mlleak} & both ML-DSA keys & 8 \\
+\texttt{full\_pq} & nothing & 11 \\
+\texttt{full\_pq\_dhleak} & all X25519 ephemeral secrets & 11 \\
+\texttt{full\_pq\_kemleak} & all ML-KEM decapsulation keys & 11 \\
+\texttt{full\_pq\_sig\_dhleak} & all X25519 secrets, all four Ed25519 keys & 11 \\
+\texttt{stepup} & the agent session keys & 3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Result:}
+All 117 queries of the 14 models are true (Table~\ref{tab:models}).
+The 11 new models give 95 of them, and the three v1 models give 22.
+
+
+The gate also runs \texttt{smoke.pv}.
+It is a check that the tool runs, and it is not a proof.
+Each PQ handshake model keeps the queries of the v1 models~\vcite{} and adds one.
+The new query says: if the client finishes with a KEM name and an offer, the server chose that name for that offer.
+This query is not injective, so it does not exclude a replay of the choice.
+One v1 LITE query changes its form (see the LITE result below).
+
+In \texttt{lite\_pq\_sig} the attacker holds the Ed25519 private keys of the issuer and of the honest server.
+It models the recovery of long-term Ed25519 keys (T3, \S\ref{sec:problem}) without a leak of X25519 secrets.
+A quantum attacker has both at once, so \texttt{lite\_pq\_sig\_dhleak} and \texttt{full\_pq\_sig\_dhleak} give it both.
+In them, composite keys stand on the whole chain.
+In FULL these are the registry, the server certificate, the agent and user certificates, the delegation, \texttt{sig\_s} and \texttt{sig\_c}.
+
+All 8 queries of \texttt{lite\_pq\_sig\_dhleak} and all 11 queries of \texttt{full\_pq\_sig\_dhleak} stay true.
+In \texttt{lite\_pq\_sig\_mlleak}, the ML-DSA keys leak and the Ed25519 keys stay secret.
+Its queries are true as well, because the client also checks the Ed25519 half.
+So H1 and H1b hold in the models.
+
+\emph{Mutants:}
+A true query can be vacuous.
+So each checker also runs mutants: copies of a model with one mechanism removed.
+A checker passes only if the original model proves every query and, for each mutant, the query that the mutant file names is false.
+Table~\ref{tab:mutants} lists them.
+
+The mutant \texttt{lite\_pq\_sig\_dhleak\_ed\_only} is the default configuration under the joint leak.
+In it, the server authentication query and the key secrecy query are false.
+The attacker forges the reply and sits in the middle.
+So Ed25519 certificates give no protection against this attacker, and the composite certificates do.
+
+\begin{table}[t]
+\centering
+\caption{Mutants per checker. Each mutant removes one mechanism and makes the named query false. The scripts \texttt{check\_lite} and \texttt{check\_full} also run the PQ mutants of the first two rows, which we count once. The sum is 58 distinct files.}
+\label{tab:mutants}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrp{4.9cm}@{}}
+\toprule
+Checker & Mutants & What the mutants remove (query that turns false) \\
+\midrule
+\texttt{check\_lite\_pq} & 8 &
+both secrets leak (key secrecy); $ct$ not in $T$ under an X25519 leak (key secrecy); KEM offer not in $T$ (KEM agreement); client marker is \texttt{epk\_c} alone under an X25519 leak (client agreement); only the Ed25519 half of \texttt{sig\_s} is checked, or of the certificate (server authentication); the same under the joint leak: Ed25519-only certificates, or ML-DSA halves unchecked (server authentication) \\
+\texttt{check\_full\_pq} & 3 &
+both secrets leak (key secrecy); KEM offer not in $T$ (KEM agreement); agent key and \texttt{sig\_c} Ed25519 only, under the joint leak (agent authentication) \\
+\texttt{check\_stepup} & 6 &
+$sid$, arguments, tool, chain, or server not in the signed tuple (step-up agreement); nonce cache not checked (cache query) \\
+v1 \texttt{check\_lite} & 16 & one v1 LITE mechanism each \\
+v1 \texttt{check\_full} & 17 & one v1 FULL mechanism each \\
+v1 \texttt{check\_rev} & 8 & one revocation mechanism each \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Mutant counts:}
+The v1 rows of Table~\ref{tab:mutants} count only v1 mutants.
+The scripts \texttt{check\_lite} and \texttt{check\_full} also run the 8 and the 3 PQ mutants with the same file-name prefix.
+So the checkers cover 58 distinct mutant files, and the named query is false in each one.
+The directory holds 63 mutant files.
+The other 5 files are vacuous: the named query stays true, and the gate does not run them.
+Each file says why in its header.
+
+Here are the five vacuous mutants and the reason for each.
+\texttt{vacuous\_ext\_no\_certS} removes the server certificate from the extension.
+The query stays true because $T$ also carries the hash of that certificate, which the model conflates with the capability certificate.
+\texttt{vacuous\_ext\_no\_certU\_d} removes the user certificate and the delegation from the extension.
+The query stays true because the context carries both under \texttt{sig\_c}.
+
+\texttt{vacuous\_kdf\_no\_h} removes $h$ from the key derivation.
+The queries stay true because fresh authenticated ephemeral values already make the key unique to the session.
+
+\texttt{vacuous\_mac\_no\_ctx} removes the context hash from the call MAC.
+The queries stay true because \texttt{sig\_c} binds the context.
+\texttt{vacuous\_sigc\_no\_transcript} removes $T$ from \texttt{sig\_c}.
+The queries stay true because the context carries $sid$, which is $H(T)$.
+In the model, each of these five mechanisms is defence in depth.
+We do not claim that the model shows that they are necessary.
+
+\emph{LITE result:}
+The v1 LITE client query is false under the X25519 leak when the honest-client marker is \texttt{epk\_c} alone.
+The attacker sends its own hello with an honest \texttt{epk\_c} and its own \texttt{ek\_c}.
+It knows both secrets and forges the client MAC, and no honest client takes part in that session.
+With the pair (\texttt{epk\_c}, \texttt{ek\_c}) as the marker, the query is true.
+So under an X25519 break, the pair names an anonymous LITE client (\S\ref{sec:proto-kem}).
+
+\emph{Step-up model:}
+The model \texttt{stepup} replaces the handshake by its result: a fresh session id and a fresh key per session.
+The agent is dishonest in every session, and the attacker builds every MAC.
+The wallet key stays secret, and the wallet signs any tuple that the attacker shows it.
+
+The queries say that the server accepts a step-up only if the wallet signed seven values.
+These are the wallet key, the chain, the session id, the server, the tool, the arguments and the nonce.
+The queries are injective: each acceptance needs its own signature event.
+Two chains and any two server ids share the wallet key.
+
+The server session takes two calls as one input, and the model checks the second call against the nonce of the first.
+One query covers each of the two slots.
+A third query says that no session accepts one nonce at both slots.
+
+The nonce cache has a limit that we state exactly.
+We first modelled it as a table with a lookup and an insert.
+ProVerif 2.05 then finds a real attack trace.
+A lookup and an insert are two steps and not one atomic step.
+Two instances both find the entry absent, both insert, and both accept.
+ProVerif has no atomic test-and-set.
+
+A lock on a private channel makes ProVerif answer ``cannot prove''.
+A second encoding with sequential inputs gives the same answer.
+So the cache check is part of the model by construction.
+It covers a session of at most two calls, and it assumes that the check and the insert are one step.
+
+In the implementation they are one method of the session object, and it takes \texttt{\&mut self}.
+So Rust lets one such call run at a time on that object.
+A caller that shares one session between threads must add its own lock.
+The mutant \texttt{stepup\_no\_nonce\_check} makes the cache query false, so the query is not vacuous.
+
+The model does not cover more than two calls in a session.
+It does not cover the removal of old nonces from the cache, the limit of 1000 nonces and the clock rule.
+The injective queries say that every acceptance has its own signature event.
+They do not prove that the cache is correct in the implementation.
+
+The model treats the wallet signature as one abstract function and the chain as a field of the tuple.
+So it assumes that the signed bytes of the four encodings are injective in the body and pairwise disjoint.
+We do not prove that assumption.
+The attack suite tests the code against encoding swaps (\S\ref{sec:eval-stepup}).
+
+\emph{What the models do not cover:}
+The proofs are symbolic.
+They give no computational bound and no side-channel result.
+The models omit the ML-KEM internals: implicit rejection, the FIPS 203 key check, the length checks and the seed storage.
+
+The ideal KEM always binds the shared secret to the key and the ciphertext.
+So the models do not show that the transcript binding answers the MAL-BIND failures of ML-KEM (\S\ref{sec:proto-kem}).
+They omit the timestamp window, expiry, and the nonce cache beyond the two-call case.
+They omit the KEM pin and the offered-name check, which Rust tests cover.
+They omit classical-only sessions, tool records, tier pinning, the X25519 contributory check and the 128-bit truncation of $sid$.
+
+The FULL models abstract the transcript.
+The modelled $T$ holds the nonces and both ephemeral shares.
+It holds the encapsulation key, the KEM offer, the chosen KEM and the ciphertext.
+It also holds the hash of the server certificate and the extension hash.
+It omits the tier and the tool-record hash.
+
+The model conflates the capability certificate and the server identity certificate in one term.
+Rust tests cover the separation of tiers under one server key, and the models do not.
+
+The registry and certificate signatures stay Ed25519 in the models that do not name a composite scheme.
+The models \texttt{lite\_pq\_sig}, \texttt{lite\_pq\_sig\_dhleak}, \texttt{lite\_pq\_sig\_mlleak} and \texttt{full\_pq\_sig\_dhleak} use composite signatures.
+They omit the composite prefix, label, pre-hash and context.
+The joint-leak models leak no ML-DSA key and no ML-KEM key.
+They do not model a downgrade from a composite to an Ed25519 certificate.
+We argue in \S\ref{sec:proto-sig} that the identifiers differ, and \S\ref{sec:limitations} states the risk of a trust store that keeps an Ed25519 issuer key.
+
+The step-up model omits the encodings, the wallet display and the user decision.
+It also omits EIP-1271 state, the policy decision, the context and delegation of FULL, several wallet keys and a wallet key leak.
+Beyond scenario A19, no model and no scenario covers the delegation step-up.
+
+\subsection{Handshake and message cost}\label{sec:eval-cost}
+\emph{Hypotheses:}
+H3a: the hybrid KEM adds exactly 2272 bytes to a handshake, and a composite signature adds exactly 3309 bytes.
+H3b: the hybrid KEM adds less than 1~ms to the handshake time on the test machine.
+H4: the per-message time of a hybrid session and of a classical session differ by less than the 95~\% confidence interval at every payload size.
+
+\emph{Setup:}
+The program \texttt{sizes} runs each handshake to its end, so both sides verify, and it writes the \texttt{serde\_json} length of each message.
+The JSON text writes every key, signature, encapsulation key and ciphertext as hex.
+So each byte of FIPS~203 and FIPS~204 data is two bytes on the wire.
+
+The FULL hello carries the agent certificate, the user certificate and one delegation token.
+The server hello carries one tool record.
+
+We measure three configurations.
+The first is classical.
+The second is the hybrid KEM with Ed25519 keys.
+The third is the hybrid KEM with composite keys for the server, the agent, the user, the CA and the registry.
+
+\emph{Result:}
+Figure~\ref{fig:cost} and Table~\ref{tab:hs-delta} show the bytes.
+The hybrid KEM adds \dKemLH{} bytes to the LITE hello and \dKemLR{} bytes to the reply.
+That is \dKemTotL{} bytes for one LITE handshake and \dKemTotF{} bytes for one FULL handshake.
+The FULL finish does not change.
+
+Of the hello delta, 2368 bytes are the hex of the 1184-byte key, and \dKemHelloMeta{} bytes are member names and values.
+Of the reply delta, 2176 bytes are the hex of the 1088-byte ciphertext, and \dKemReplyMeta{} bytes are member names.
+The composite keys add \dSigTotL{} bytes to a LITE handshake and \dSigTotF{} bytes to a FULL handshake.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, area legend, ymode=log, ymin=100, ymax=100000,
+  width=\columnwidth, height=5.4cm, bar width=4.2pt, enlarge x limits=0.13,
+  symbolic x coords={lh,lr,fh,fr,ff}, xtick=data,
+  xticklabels={LITE\\hello, LITE\\reply, FULL\\hello, FULL\\reply, FULL\\finish},
+  xticklabel style={align=center, font=\sffamily\scriptsize},
+  ylabel={bytes on the wire (hex JSON)}, ylabel style={font=\sffamily\scriptsize},
+  legend style={at={(0.5,1.03)}, anchor=south, legend columns=3, font=\sffamily\scriptsize, draw=none, /tikz/every even column/.append style={column sep=3pt}},
+  ymajorgrids, major grid style={draw=black!10}]
+\addplot[fill=tmclassical, draw=tmclassicalD] coordinates {(lh,\hsb{lite}{classical}{hello}) (lr,\hsb{lite}{classical}{server_hello}) (fh,\hsb{full}{classical}{hello}) (fr,\hsb{full}{classical}{server_hello}) (ff,\hsb{full}{classical}{finish})};
+\addplot[fill=tmkem, draw=tmkemD, postaction={pattern=north east lines, pattern color=tmkemD}] coordinates {(lh,\hsb{lite}{hybrid_kem}{hello}) (lr,\hsb{lite}{hybrid_kem}{server_hello}) (fh,\hsb{full}{hybrid_kem}{hello}) (fr,\hsb{full}{hybrid_kem}{server_hello}) (ff,\hsb{full}{hybrid_kem}{finish})};
+\addplot[fill=tmsig, draw=tmsigD, postaction={pattern=crosshatch dots, pattern color=tmsigD}] coordinates {(lh,\hsb{lite}{hybrid_kem_composite}{hello}) (lr,\hsb{lite}{hybrid_kem_composite}{server_hello}) (fh,\hsb{full}{hybrid_kem_composite}{hello}) (fr,\hsb{full}{hybrid_kem_composite}{server_hello}) (ff,\hsb{full}{hybrid_kem_composite}{finish})};
+\legend{classical, hybrid KEM, KEM + composite}
+\end{axis}
+\end{tikzpicture}
+\caption{Size of each handshake message in three configurations (\texttt{handshake\_bytes.csv}). Lower is better.}
+\label{fig:cost}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Bytes on the wire (hex JSON). The $\Delta$ columns give the added bytes against the column to their left. Raw gives the bytes that FIPS~203 adds before hex.}
+\label{tab:hs-delta}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Tier & Message & Classical & $\Delta$ KEM & $\Delta$ composite & Raw KEM \\
+\midrule
+LITE & hello & \hsb{lite}{classical}{hello} & +\the\numexpr\hsb{lite}{hybrid_kem}{hello}-\hsb{lite}{classical}{hello}\relax & +\the\numexpr\hsb{lite}{hybrid_kem_composite}{hello}-\hsb{lite}{hybrid_kem}{hello}\relax & 1184 \\
+LITE & reply & \hsb{lite}{classical}{server_hello} & +\the\numexpr\hsb{lite}{hybrid_kem}{server_hello}-\hsb{lite}{classical}{server_hello}\relax & +\the\numexpr\hsb{lite}{hybrid_kem_composite}{server_hello}-\hsb{lite}{hybrid_kem}{server_hello}\relax & 1088 \\
+FULL & hello & \hsb{full}{classical}{hello} & +\the\numexpr\hsb{full}{hybrid_kem}{hello}-\hsb{full}{classical}{hello}\relax & +\the\numexpr\hsb{full}{hybrid_kem_composite}{hello}-\hsb{full}{hybrid_kem}{hello}\relax & 1184 \\
+FULL & reply & \hsb{full}{classical}{server_hello} & +\the\numexpr\hsb{full}{hybrid_kem}{server_hello}-\hsb{full}{classical}{server_hello}\relax & +\the\numexpr\hsb{full}{hybrid_kem_composite}{server_hello}-\hsb{full}{hybrid_kem}{server_hello}\relax & 1088 \\
+FULL & finish & \hsb{full}{classical}{finish} & +\the\numexpr\hsb{full}{hybrid_kem}{finish}-\hsb{full}{classical}{finish}\relax & +\the\numexpr\hsb{full}{hybrid_kem_composite}{finish}-\hsb{full}{hybrid_kem}{finish}\relax & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Verdict on H3a:}
+H3a counted raw bytes, and the data count wire bytes.
+In raw bytes the added data are exact.
+The key and the ciphertext add $1184+1088=2272$ bytes (FIPS~203, Table~3).
+A composite signature adds $3373-64=3309$ bytes over an Ed25519 signature (FIPS~204, Table~2, and RFC~10073, Table~6).
+
+On the wire, the hex text doubles each of these values, and member names add more.
+So the measured delta of a handshake is $2\times 2272$ bytes plus \dKemMetaTot{} bytes of member names.
+H3a as written is false for wire bytes.
+
+The composite deltas follow the same rule.
+A signature adds $2\times 3309=6618$ bytes, a public key adds $2\times 1952=3904$ bytes, and a certificate adds \dCertMeta{} bytes for the \texttt{alg} member.
+The FULL finish carries one signature, and its delta is \dSigFin{} bytes.
+We replace H3a by this rule: wire bytes equal twice the raw bytes plus the member names.
+
+\emph{Time setup:}
+The benchmarks in \texttt{msg\_overhead\_pq.csv} time the whole handshake in the three configurations, both sides and all signatures included.
+They also time one request and one reply of a session at three payload sizes.
+They run in one process, without a network, and they use fixed seeds.
+
+We ran them with criterion at its defaults (100 samples) on one idle machine: AMD Ryzen 7 5800HS, 15.4~GB RAM, Windows~11, rustc~1.95.0.
+Each value is the criterion median with its 95~\% confidence interval (CI).
+The times do not include the network, the wallet, or the decision of the user.
+
+\emph{Time result for H3b:}
+Figure~\ref{fig:hs-time} shows the handshake times.
+The hybrid KEM adds \tmd{handshake/lite_pq}{handshake/lite}~$\mu$s to a LITE handshake: \tm{handshake/lite}~$\pm$~\tme{handshake/lite}~$\mu$s become \tm{handshake/lite_pq}~$\pm$~\tme{handshake/lite_pq}~$\mu$s.
+It adds \tmd{handshake/full_pq}{handshake/full}~$\mu$s to a FULL handshake: \tm{handshake/full}~$\pm$~\tme{handshake/full}~$\mu$s become \tm{handshake/full_pq}~$\pm$~\tme{handshake/full_pq}~$\mu$s.
+In both tiers the CIs of the two configurations do not overlap.
+
+Composite keys add \tmd{handshake/lite_pq_composite}{handshake/lite_pq}~$\mu$s to the LITE handshake and \tmd{handshake/full_pq_composite}{handshake/full_pq}~$\mu$s to the FULL handshake, on top of the hybrid KEM.
+They reach \tm{handshake/lite_pq_composite}~$\mu$s and \tm{handshake/full_pq_composite}~$\mu$s. In each tier, the CI of the composite configuration does not overlap with the CI of the hybrid KEM alone.
+
+\emph{Verdict on H3b:}
+H3b holds on this machine for the hybrid KEM.
+The added time is \tmd{handshake/lite_pq}{handshake/lite}~$\mu$s for LITE and \tmd{handshake/full_pq}{handshake/full}~$\mu$s for FULL, and both values are below 1~ms.
+The FULL handshake with composite keys takes \tm{handshake/full_pq_composite}~$\mu$s, which is \tmd{handshake/full_pq_composite}{handshake/full}~$\mu$s more than the classical FULL handshake.
+H3b does not cover that configuration.
+We state these values for one machine, and we do not claim them for other hardware.
+
+\emph{Time result for H4:}
+Figure~\ref{fig:permsg} and Table~\ref{tab:permsg} give the time of one request and one reply.
+The CIs of the classical and the hybrid session overlap at 5 of the 6 points.
+At FULL with 4096 bytes, the hybrid session measured faster: \tm[2]{msg/full-pq/4096}~$\mu$s against \tm[2]{msg/full/4096}~$\mu$s, and the CIs do not overlap.
+The message path runs the same code in both sessions, because the KEM changes only the key derivation at the handshake.
+We report this point as an observation and we give no cause for it.
+The largest difference of the medians at the other five points is \tmd[2]{msg/full/65536}{msg/full-pq/65536}~$\mu$s (FULL, 65536 bytes).
+
+\emph{Verdict on H4:}
+H4 as written does not hold at FULL with 4096 bytes, because the CIs do not overlap there.
+At the other five points it holds.
+The data show no measurable per-message cost of the hybrid KEM: the hybrid session was not slower at the point where the CIs differ.
+The data cannot show that the times are equal, because CIs that overlap do not prove equality.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, area legend, ymin=0, width=\columnwidth, height=4.6cm, bar width=6pt, enlarge x limits=0.4,
+  symbolic x coords={LITE,FULL}, xtick=data,
+  ylabel={median time ($\mu$s)}, ylabel style={font=\sffamily\scriptsize},
+  error bars/y dir=both, error bars/y explicit,
+  legend style={at={(0.5,1.03)}, anchor=south, legend columns=3, font=\sffamily\scriptsize, draw=none},
+  ymajorgrids, major grid style={draw=black!10}]
+\addplot[fill=tmclassical, draw=tmclassicalD] coordinates {(LITE,\ovm{handshake/lite}) +- (0,\ove{handshake/lite}) (FULL,\ovm{handshake/full}) +- (0,\ove{handshake/full})};
+\addplot[fill=tmkem, draw=tmkemD, postaction={pattern=north east lines, pattern color=tmkemD}] coordinates {(LITE,\ovm{handshake/lite_pq}) +- (0,\ove{handshake/lite_pq}) (FULL,\ovm{handshake/full_pq}) +- (0,\ove{handshake/full_pq})};
+\addplot[fill=tmsig, draw=tmsigD, postaction={pattern=crosshatch dots, pattern color=tmsigD}] coordinates {(LITE,\ovm{handshake/lite_pq_composite}) +- (0,\ove{handshake/lite_pq_composite}) (FULL,\ovm{handshake/full_pq_composite}) +- (0,\ove{handshake/full_pq_composite})};
+\legend{classical, hybrid KEM, KEM + composite}
+\end{axis}
+\end{tikzpicture}
+\caption{Time of one handshake, both sides, in process (\texttt{msg\_overhead\_pq.csv}). Bars show the median and the 95~\% confidence interval. Lower is better.}
+\label{fig:hs-time}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={group size=2 by 1, horizontal sep=1.1cm, ylabels at=edge left, yticklabels at=all},
+  width=0.53\columnwidth, height=4.4cm, xmode=log, ymode=log, log ticks with fixed point,
+  xtick={256,4096,65536}, xticklabels={$2^{8}$,$2^{12}$,$2^{16}$}, minor tick num=0,
+  xlabel={payload (bytes)}, xlabel style={font=\sffamily\scriptsize},
+  ymajorgrids, major grid style={draw=black!10}]
+\nextgroupplot[title={LITE}, ylabel={median time ($\mu$s)}, ylabel style={font=\sffamily\scriptsize}]
+\addplot[color=tmclassicalD, mark=square*, mark options={fill=tmclassical}, error bars/y dir=both, error bars/y explicit] coordinates {(256,\ovm{msg/lite/256}) +- (0,\ove{msg/lite/256}) (4096,\ovm{msg/lite/4096}) +- (0,\ove{msg/lite/4096}) (65536,\ovm{msg/lite/65536}) +- (0,\ove{msg/lite/65536})};
+\addplot[color=tmkemD, mark=*, mark options={fill=tmkem}, error bars/y dir=both, error bars/y explicit] coordinates {(256,\ovm{msg/lite-pq/256}) +- (0,\ove{msg/lite-pq/256}) (4096,\ovm{msg/lite-pq/4096}) +- (0,\ove{msg/lite-pq/4096}) (65536,\ovm{msg/lite-pq/65536}) +- (0,\ove{msg/lite-pq/65536})};
+\nextgroupplot[title={FULL}, legend style={at={(-0.15,1.28)}, anchor=south, legend columns=2, font=\sffamily\scriptsize, draw=none}]
+\addplot[color=tmclassicalD, mark=square*, mark options={fill=tmclassical}, error bars/y dir=both, error bars/y explicit] coordinates {(256,\ovm{msg/full/256}) +- (0,\ove{msg/full/256}) (4096,\ovm{msg/full/4096}) +- (0,\ove{msg/full/4096}) (65536,\ovm{msg/full/65536}) +- (0,\ove{msg/full/65536})};
+\addplot[color=tmkemD, mark=*, mark options={fill=tmkem}, error bars/y dir=both, error bars/y explicit] coordinates {(256,\ovm{msg/full-pq/256}) +- (0,\ove{msg/full-pq/256}) (4096,\ovm{msg/full-pq/4096}) +- (0,\ove{msg/full-pq/4096}) (65536,\ovm{msg/full-pq/65536}) +- (0,\ove{msg/full-pq/65536})};
+\legend{classical, hybrid KEM}
+\end{groupplot}
+\end{tikzpicture}
+\caption{Time of one request and one reply against payload size, for a classical and a hybrid session (\texttt{msg\_overhead\_pq.csv}). Whiskers show the 95~\% confidence interval. Lower is better.}
+\label{fig:permsg}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Time of one request and one reply in $\mu$s: median [low, high] of the 95~\% CI (\texttt{msg\_overhead\_pq.csv}). $\Delta$ is classical minus hybrid. Overlap says whether the two CIs overlap. Lower is better.}
+\label{tab:permsg}
+\scriptsize
+\setlength{\tabcolsep}{1.5pt}
+\newcommand{\permrow}[4]{#1~#2 & \tm[2]{msg/#3}~[\tml[2]{msg/#3}, \tmh[2]{msg/#3}] & \tm[2]{msg/#4}~[\tml[2]{msg/#4}, \tmh[2]{msg/#4}] & \tmd[2]{msg/#3}{msg/#4} & \tmov{msg/#3}{msg/#4} \\}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Tier, bytes & Classical & Hybrid & $\Delta$ & Overlap \\
+\midrule
+\permrow{LITE}{256}{lite/256}{lite-pq/256}
+\permrow{LITE}{4096}{lite/4096}{lite-pq/4096}
+\permrow{LITE}{65536}{lite/65536}{lite-pq/65536}
+\permrow{FULL}{256}{full/256}{full-pq/256}
+\permrow{FULL}{4096}{full/4096}{full-pq/4096}
+\permrow{FULL}{65536}{full/65536}{full-pq/65536}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Composite signature cost}\label{sec:eval-sig}
+\emph{Hypothesis HT2:}
+The sizes follow FIPS~204 exactly, and the vote list of a block grows by $3309\,(2f+1)$ bytes for $N=3f+1$ validators.
+
+\emph{Setup:}
+The program \texttt{sizes} writes \texttt{records.csv}.
+A record row is the length of the canonical JSON of the signed record, with its signature.
+All keys of a row have the algorithm of that row.
+A ledger row takes the quorum $2f+1$ and a real composite signature of the measured size.
+The ledger itself does not use composite signatures.
+The rows give sizes that we measure, and they are not a protocol run.
+
+\emph{Result:}
+Table~\ref{tab:records} gives the sizes.
+A certificate grows by \dCert{} bytes.
+This is one public key ($2\times 1952$ bytes), one issuer signature ($2\times 3309$ bytes) and the \texttt{alg} member (\dCertMeta{} bytes).
+A tool record or a delegation token grows by \dTool{} bytes, which is one signature.
+
+The signatures of the votes in a block grow by $3309\times$ the quorum: \dVotes{4} bytes for $N=4$, \dVotes{7} bytes for $N=7$ and \dVotes{10} bytes for $N=10$.
+HT2 holds for the raw signature bytes.
+The JSON text of the vote list grows by twice that value, because of the hex.
+
+\begin{table}[t]
+\centering
+\caption{Size in bytes of each signed record, with Ed25519 keys and with composite keys (\texttt{records.csv}). Certificates, records and token are JSON with hex. The vote rows use raw signature bytes, and the block rows give the quorum of votes for $N$ validators.}
+\label{tab:records}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Record & Ed25519 & Composite & $\Delta$ \\
+\midrule
+capability certificate & \recb{capability_cert}{ed25519}{-} & \recb{capability_cert}{mldsa65-ed25519}{-} & +\the\numexpr\recb{capability_cert}{mldsa65-ed25519}{-}-\recb{capability_cert}{ed25519}{-}\relax \\
+identity certificate & \recb{identity_cert}{ed25519}{-} & \recb{identity_cert}{mldsa65-ed25519}{-} & +\the\numexpr\recb{identity_cert}{mldsa65-ed25519}{-}-\recb{identity_cert}{ed25519}{-}\relax \\
+tool record & \recb{tool_record}{ed25519}{-} & \recb{tool_record}{mldsa65-ed25519}{-} & +\the\numexpr\recb{tool_record}{mldsa65-ed25519}{-}-\recb{tool_record}{ed25519}{-}\relax \\
+delegation token & \recb{delegation_token}{ed25519}{-} & \recb{delegation_token}{mldsa65-ed25519}{-} & +\the\numexpr\recb{delegation_token}{mldsa65-ed25519}{-}-\recb{delegation_token}{ed25519}{-}\relax \\
+vote signature (raw) & \recb{vote_signature}{ed25519}{-} & \recb{vote_signature}{mldsa65-ed25519}{-} & +\the\numexpr\recb{vote_signature}{mldsa65-ed25519}{-}-\recb{vote_signature}{ed25519}{-}\relax \\
+votes, $N=4$ (raw) & \recb{block_votes_signature_bytes}{ed25519}{4} & \recb{block_votes_signature_bytes}{mldsa65-ed25519}{4} & +\the\numexpr\recb{block_votes_signature_bytes}{mldsa65-ed25519}{4}-\recb{block_votes_signature_bytes}{ed25519}{4}\relax \\
+votes, $N=7$ (raw) & \recb{block_votes_signature_bytes}{ed25519}{7} & \recb{block_votes_signature_bytes}{mldsa65-ed25519}{7} & +\the\numexpr\recb{block_votes_signature_bytes}{mldsa65-ed25519}{7}-\recb{block_votes_signature_bytes}{ed25519}{7}\relax \\
+votes, $N=10$ (raw) & \recb{block_votes_signature_bytes}{ed25519}{10} & \recb{block_votes_signature_bytes}{mldsa65-ed25519}{10} & +\the\numexpr\recb{block_votes_signature_bytes}{mldsa65-ed25519}{10}-\recb{block_votes_signature_bytes}{ed25519}{10}\relax \\
+votes, $N=10$ (JSON) & \recb{block_votes_json_bytes}{ed25519}{10} & \recb{block_votes_json_bytes}{mldsa65-ed25519}{10} & +\the\numexpr\recb{block_votes_json_bytes}{mldsa65-ed25519}{10}-\recb{block_votes_json_bytes}{ed25519}{10}\relax \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Time:}
+The benchmarks in \texttt{pq\_cost.csv} time a composite signature, a composite verification, an Ed25519 verification and the two KEM operations.
+Figure~\ref{fig:pqcost} shows them, with the setup of the handshake benchmarks.
+The ML-KEM decapsulation time includes the derivation of the key pair from its seed, as the API does.
+
+\emph{Time result:}
+One composite verification takes \tm[2]{pq_cost/composite_verify}~$\mu$s, and one Ed25519 verification takes \tm[2]{pq_cost/ed25519_verify}~$\mu$s.
+So a composite verification takes \tmq{pq_cost/composite_verify}{pq_cost/ed25519_verify} times as long.
+One composite signature takes \tm[2]{pq_cost/composite_sign}~$\mu$s.
+ML-KEM encapsulation takes \tm[2]{pq_cost/kem_encaps}~$\mu$s, and decapsulation takes \tm[2]{pq_cost/kem_decaps}~$\mu$s.
+The decapsulation value includes the derivation of the key pair from the seed (the \texttt{kem.rs} documentation says so).
+The half widths of the 95~\% CIs are at most \tme[2]{pq_cost/composite_sign}~$\mu$s, for the composite signature.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar, xmode=log, log ticks with fixed point, width=0.62\columnwidth, height=4.4cm, bar width=7pt, enlarge y limits=0.18,
+  symbolic y coords={Ed25519 verify, composite verify, composite sign, ML-KEM encaps, ML-KEM decaps},
+  ytick={Ed25519 verify, composite verify, composite sign, ML-KEM encaps, ML-KEM decaps}, y dir=reverse,
+  yticklabel style={font=\sffamily\scriptsize}, xlabel={median time ($\mu$s)}, xlabel style={font=\sffamily\scriptsize},
+  error bars/x dir=both, error bars/x explicit,
+  xmajorgrids, major grid style={draw=black!10}]
+\addplot[fill=tmclassical, draw=tmclassicalD] coordinates {(\ovm{pq_cost/ed25519_verify},Ed25519 verify) +- (\ove{pq_cost/ed25519_verify},0)};
+\addplot[fill=tmsig, draw=tmsigD, postaction={pattern=crosshatch dots, pattern color=tmsigD}] coordinates {(\ovm{pq_cost/composite_verify},composite verify) +- (\ove{pq_cost/composite_verify},0) (\ovm{pq_cost/composite_sign},composite sign) +- (\ove{pq_cost/composite_sign},0)};
+\addplot[fill=tmkem, draw=tmkemD, postaction={pattern=north east lines, pattern color=tmkemD}] coordinates {(\ovm{pq_cost/kem_encaps},ML-KEM encaps) +- (\ove{pq_cost/kem_encaps},0) (\ovm{pq_cost/kem_decaps},ML-KEM decaps) +- (\ove{pq_cost/kem_decaps},0)};
+\end{axis}
+\end{tikzpicture}
+\caption{Time of one signature or KEM operation (\texttt{pq\_cost.csv}). Whiskers show the 95~\% confidence interval. Lower is better.}
+\label{fig:pqcost}
+\end{figure}
+
+\subsection{Step-up and attack suite}\label{sec:eval-stepup}
+\emph{Hypotheses:}
+H5: the step-up checks for EIP-712, Solana off-chain message v1 and Solana raw messages each take less than 1~ms.
+HT1: the attack suite blocks or flags each of A12 to A18 under TMCP-PQ.
+A19 is a documented pass: the delegation step-up approves the token for its lifetime.
+
+\emph{Setup:}
+The proof of the step-up property is in \S\ref{sec:eval-proof}.
+The benchmarks in \texttt{pq\_cost.csv} time the verification of a good step-up signature for each encoding and of a delegation message.
+We do not measure the EIP-1271 path.
+In a deployment it costs one \texttt{eth\_call} to an RPC endpoint, which an in-process test does not represent.
+So we state no EIP-1271 time, and H5 does not cover it.
+The attack suite runs each scenario at each tier and writes one row with the outcome and the mechanism.
+
+\emph{Scenarios:}
+A12 forges a MAC in a live session after an X25519 break.
+The PQ row is a key-dependence check.
+A forgery with a guessed zero secret fails, and a forgery with the true ML-KEM secret opens.
+So the derived key depends on $ss_{\mathrm{mlkem}}$.
+The row is not an attack on the hybrid KEM.
+
+A13 strips the KEM offer or reconfigures the agent so that a pinned server gets a weaker KEM.
+We run it twice: A13 for the strict and prompt modes, and A13p for the permissive mode.
+A14 replays a step-up in another session, with another call or other arguments, or after its expiry.
+A15 has four cases.
+The first is a step-up on another chain.
+The second and third are a \texttt{sol-raw} signature presented as \texttt{sol-ocm1}, and the reverse.
+
+The fourth case is an EIP-1271 approval by the owner of account X, presented to a session of account Y.
+Its mock verifier accepts any digest that the shared owner key signed.
+A unit test computes the digest of the first design of the EIP-712 type, which had no account member.
+That digest is the same for X and Y, so the mock accepts the replay there.
+A15 tests no other pair of encodings.
+It does not show that the signed bytes of the encodings are disjoint.
+
+A16 is a Code Mode run in which one server returns a secret result and a call on another server follows.
+The scripted arguments are constant, so the harness does not model the data flow from the first result to the second call.
+A17 offers a changed definition as a stub.
+A18 uses the Ed25519 secret key of the server to forge the server signature at the handshake.
+This models the recovery of that key (T3).
+A19 replays a delegation step-up in a later handshake with the same token and the same client nonce.
+
+\emph{Result:}
+Table~\ref{tab:attacks} gives the outcomes of A12 to A19.
+The v1 column means a different baseline for each row.
+A12 and A18 pass against the v1 handshake, and the v1 host blocks A16.
+A17 passes against a plain MCP client that builds the Code Mode API from an unchecked \texttt{tools/list}.
+It does not pass against a TMCP v1 host that applies the v1 record check.
+
+A13, A13p, A14, A15 and A19 do not apply to v1, because v1 has no such feature.
+In the PQ column, the code blocks A12 to A15 (strict and prompt), A16, A17 and A18 with the expected error.
+It flags A13p: the permissive mode accepts a classical reply with a notice.
+A19 passes, as the specification states.
+So HT1 holds for these scenarios under the outcome rule of the table: block or flag.
+
+The proof says that the server accepts a step-up only for the call that the wallet signed (\S\ref{sec:eval-proof}).
+Scenarios A14 and A15 test the code against replays of the kind that the proof covers, and each control step-up passes.
+The suite exercises the step-up at the server and not through the Code Mode harness.
+
+\emph{Time result for H5:}
+Figure~\ref{fig:stepup-time} shows the step-up times.
+Verification of a good step-up signature takes \tm[2]{pq_cost/stepup_eip712}~$\mu$s for EIP-712.
+It takes \tm[2]{pq_cost/stepup_sol-ocm1}~$\mu$s for Solana off-chain message v1 and \tm[2]{pq_cost/stepup_sol-raw}~$\mu$s for Solana raw messages.
+A delegation message (EIP-191) takes \tm[2]{pq_cost/delegation_eip191}~$\mu$s.
+
+The setup is the setup of \S\ref{sec:eval-cost}.
+The times are CPU times in process, and they do not include the wallet, the user, or an RPC call.
+H5 holds on this machine: the largest of the three values is \tm[2]{pq_cost/stepup_eip712}~$\mu$s, far below 1~ms.
+The delegation message is also below 1~ms, but H5 does not name it.
+H5 does not cover EIP-1271, which we did not measure.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar, xmode=log, log ticks with fixed point, width=0.62\columnwidth, height=3.9cm, bar width=7pt, enlarge y limits=0.2,
+  symbolic y coords={EIP-712, Solana off-chain v1, Solana raw, EIP-191 delegation},
+  ytick={EIP-712, Solana off-chain v1, Solana raw, EIP-191 delegation}, y dir=reverse,
+  yticklabel style={font=\sffamily\scriptsize}, xlabel={median time ($\mu$s)}, xlabel style={font=\sffamily\scriptsize},
+  error bars/x dir=both, error bars/x explicit,
+  xmajorgrids, major grid style={draw=black!10}]
+\addplot[fill=tmstepup, draw=tmstepupD] coordinates {(\ovm{pq_cost/stepup_eip712},EIP-712) +- (\ove{pq_cost/stepup_eip712},0) (\ovm{pq_cost/stepup_sol-ocm1},Solana off-chain v1) +- (\ove{pq_cost/stepup_sol-ocm1},0) (\ovm{pq_cost/stepup_sol-raw},Solana raw) +- (\ove{pq_cost/stepup_sol-raw},0) (\ovm{pq_cost/delegation_eip191},EIP-191 delegation) +- (\ove{pq_cost/delegation_eip191},0)};
+\end{axis}
+\end{tikzpicture}
+\caption{Time to verify one step-up signature for each encoding, and one delegation message (\texttt{pq\_cost.csv}). Whiskers show the 95~\% confidence interval. Lower is better.}
+\label{fig:stepup-time}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{Attack scenarios A12 to A19 against v1 and TMCP-PQ (\texttt{attacks\_pq.csv}). Each row comes from a run of the attack against the prototype. The outcome \emph{block} counts only for the exact expected error. The v1 baseline differs per row: A17 is a plain MCP client, and A16 is the v1 host.}
+\label{tab:attacks}
+\footnotesize
+\begin{tabular}{@{}lllp{4.2cm}p{7.6cm}@{}}
+\toprule
+ID & Config & Outcome & Mechanism & Evidence \\
+\midrule
+\tmcpcsvrows{data/attacks_pq.csv}{id,config,outcome,mechanism,evidence}
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Code Mode}\label{sec:eval-codemode}
+\emph{Hypothesis:}
+In one run of generated code, a call on server B after a secret result from server A stays under the v1 accumulated labels.
+So the host blocks or flags it (A16).
+A definition that does not match its record never becomes a stub (A17).
+The step-up binds the exact generated call (CM4).
+
+\emph{Setup:}
+The Code Mode prototype is a scripted Rust harness.
+A run is a fixed list of binding calls with constant arguments.
+There is no JavaScript sandbox and no model.
+So the harness tests the mediation of the host, and not the isolation of a sandbox or the behaviour of a model.
+The scenarios A16 and A17 run this host in process, as \S\ref{sec:codemode} specifies.
+The host adds no taint mechanism, so A16 tests the v1 rule and not a new one.
+
+\emph{Result:}
+Table~\ref{tab:attacks} gives the outcomes of A16 and A17.
+Both columns block A16: the v1 host stops the call on server B, B's handler never runs, and nobody asks the wallet.
+
+The block comes from the accumulated label alone.
+So A16 shows that the host stops any call on B after a secret read.
+It does not show that the host stops code that passes a result of A to B.
+The scripted arguments do not carry the result.
+The contrast run makes the result of A public, and then the call runs.
+That run changes the input and not the mechanism.
+
+In the v1 column, A17 passes, because the Code Mode API comes from the raw tool list of a plain MCP client without CM2.
+CM2 reuses the v1 record check, so it is not a defence that v1 lacks.
+In the PQ column, the code blocks A17 in Strict mode.
+The stub list offers 0 of 1 listed definitions, and the check returns a record mismatch.
+The signed definition, as a control, becomes a stub.
+
+The v1 pin catches the classic rug pull, where the operator signs a new record for a later session.
+The suite has no row for it.
+
+A14 is not a Code Mode run.
+Two unit tests of the harness show that the step-up binds the exact generated call, and Table~\ref{tab:attacks} does not list them.
+In one test the host changes the arguments after the wallet signs, and the server refuses the call.
+In the other, a wallet signs other arguments, and the server refuses the call.

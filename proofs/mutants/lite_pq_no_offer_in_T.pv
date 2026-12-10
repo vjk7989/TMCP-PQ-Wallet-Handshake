@@ -1,0 +1,212 @@
+(* MUTANT lite_pq_no_offer_in_T: KEM offer not in T
+   EXPECT-FALSE: ClientFinishKem *)
+
+(* TMCP LITE-PQ handshake: lite_pq_no_offer_in_T: KEM offer not in T
+
+   Purpose: mutant.  The KEM offer is removed from T (the tiers offer and both shares stay).
+   The offer in the hello is then not covered by sig_s: an attacker that edits the offer on
+   the way to the server makes the server choose another kem for the SAME T-visible data.
+   Expected: KEM agreement is false (a downgrade trace).
+
+   Base: proofs/lite.pv (v1 LITE; all 7 queries true) plus the hybrid KEM of spec-pq.md
+   section 3.  Dolev-Yao attacker as in lite.pv (owns the network c, unboundedly many
+   sessions, holds keys and certs of the compromised server idB; the client is anonymous).
+
+   What is added (and only this):
+   - KEM as a non-commutative primitive.  kpk(dk) is the encapsulation key; kss(ek, r) and
+     kct(ek, r) are the shared secret and the ciphertext produced by Encaps with
+     randomness r; kdec(dk, kct(kpk(dk), r)) = kss(kpk(dk), r) is the only reduction.
+     So kss(ek, r) is computable only from (ek, r) or from dk and a ciphertext of ek:
+     without dk and without r it is an opaque term (IND-CCA of ML-KEM, ideal);
+   - hello = (nc, epk_c, ek_c, tiers_offered, kem_offer); the client makes a fresh dk per
+     session and sends ek_c = kpk(dk), as the spec (ek_c in the hello);
+   - the server picks kem = choosekem(kem_offer), an abstract function exactly like
+     choose(tiers_offered) (the "first name of kem that the server supports" rule, and the
+     rule "ek_c present iff the hybrid is offered", are not modelled), encapsulates to
+     the received ek_c with fresh r and replies (cert, tier, kem, ct, ns, epk_s, sig_s);
+   - T = (nc, epk_c, ek_c, tiers_offered, kem_offer, tier, kem, ct, ns, epk_s, H(cert)):
+     the hello (both shares and the offer), the chosen kem and ct, as spec section 3.3;
+     h = H(T) = sid; sig_s = Sign(skS, h);
+   - session keys: kc2s / ks2c (direction = function symbol) take (nc, ns, sid) as in
+     lite.pv and ONE input key ikm = (ss_mlkem, dh), a pair.  This abstracts
+     HKDF-Extract/Expand over ikm = ss_mlkem || ss_x25519 (64 bytes, spec 3.3, SP 800-56C
+     two-step combiner) as a random oracle on the pair: the output is unknown to the
+     attacker unless it knows BOTH components (or can compute them).  HKDF internals and
+     the order of the concatenation are not modelled; a combiner that is a PRF when at
+     least one input is secret is assumed (the standard hybrid argument);
+   - one new query: KEM agreement
+     ClientFinishKem(S, kem, offer) ==> ServerChoseKem(S, kem, offer).
+
+   Leaks of the variants are plain "out(c, secret)" lines placed right after the secret is
+   used (the way mutants/lite_dh_leak.pv does it for dh); no query is weakened.  All 7 v1
+   queries and the KEM agreement are kept unchanged in every variant.
+
+   NOT modelled (in addition to the NOT-modelled list of lite.pv, which applies unchanged):
+   - ML-KEM internals: implicit rejection (a corrupt ct decapsulates to a pseudo-random
+     key; here kdec on a ct not built by kct simply fails and the session stops), the
+     FIPS 203 ek modulus check (BadEk), the ct/ek length checks, the 64-byte seed storage;
+   - KemNotOffered (client check that the chosen kem is in its offer): not needed for the
+     proof, because T binds the offer and the choice; the client uses what it receives;
+   - the KEM pin (KemDowngrade, spec 3.5): downgrade here means "offer or choice rewritten
+     in flight", which the binding in T and the agreement query cover; the stored pin on
+     the client side is a Rust test;
+   - classical-only sessions (kem absent = x25519): this file models the hybrid session
+     only; the classical session is lite.pv;
+   - the contributory check on X25519 (WeakSecret); attacker-chosen epk_c / ek_c are allowed;
+   - a decapsulation key is held only by the client (the server has none); the
+     "ML-KEM broken" variant publishes every client dk, not the encapsulation randomness r;
+   - leaks in the middle of a session: the variants leak a secret right after its use
+     (the sessions are then fully exposed to the attacker for that component);
+   - the cert issuer signature stays Ed25519 (spec 4 says composite certs: see lite_pq_sig.pv).
+
+   Deviation from the v1 query ServerAccept(.., e) && HonestEpk(e) ==> ClientSend: the
+   honest-client marker is HonestEpk(epk_c, ek_c) (the pair) and ServerAccept carries the
+   pair.  Reason (a finding, kept as mutants/lite_pq_dhleak_epk_only.pv): with the
+   v1 form and X25519 broken, the attacker sends its own hello with an honest client's epk_c
+   and its own ek_c; the server session then has an epk_c marked honest, the attacker knows
+   dh (leaked xs) and ss (own dk), and forges the client MAC.  The query is false, but no
+   honest client exists in that session: its hello (and T) differ.  With the pair as client
+   identity the query is true.
+*)
+
+free c: channel.
+const g: bitstring.
+free c2s, s2c, idS, idB, caps: bitstring.
+free ts1, ts2: bitstring [private].   (* secrecy witnesses *)
+free skI, skS: bitstring [private].   (* issuer key, honest server key *)
+
+(* primitives of lite.pv *)
+fun exp(bitstring, bitstring): bitstring.
+equation forall x: bitstring, y: bitstring; exp(exp(g, x), y) = exp(exp(g, y), x).
+fun h(bitstring): bitstring.
+fun mac(bitstring, bitstring): bitstring.
+fun kc2s(bitstring, bitstring): bitstring.
+fun ks2c(bitstring, bitstring): bitstring.
+fun pk(bitstring): bitstring.
+fun sign(bitstring, bitstring): bitstring.
+fun checksign(bitstring, bitstring): bitstring
+  reduc forall m: bitstring, k: bitstring; checksign(sign(m, k), pk(k)) = m.
+fun senc(bitstring, bitstring): bitstring.
+fun sdec(bitstring, bitstring): bitstring
+  reduc forall x: bitstring, k: bitstring; sdec(senc(x, k), k) = x.
+fun choose(bitstring): bitstring.     (* server tier policy: tiers_offered -> tier *)
+(* new: ML-KEM-768 as a non-commutative KEM *)
+fun kpk(bitstring): bitstring.                 (* decapsulation key dk -> encapsulation key ek *)
+fun kss(bitstring, bitstring): bitstring.      (* (ek, r) -> shared secret *)
+fun kct(bitstring, bitstring): bitstring.      (* (ek, r) -> ciphertext *)
+fun kdec(bitstring, bitstring): bitstring
+  reduc forall k: bitstring, r: bitstring; kdec(k, kct(kpk(k), r)) = kss(kpk(k), r).
+fun choosekem(bitstring): bitstring.  (* server KEM policy: kem offer -> chosen kem *)
+
+event HonestEpk(bitstring, bitstring).
+event ServerChose(bitstring, bitstring, bitstring).
+event ServerChoseKem(bitstring, bitstring, bitstring).
+event ClientFinish(bitstring, bitstring, bitstring).
+event ClientFinishKem(bitstring, bitstring, bitstring).
+event ServerSend(bitstring, bitstring, bitstring, bitstring).
+event ServerSendSampling(bitstring, bitstring).
+event ClientAccept(bitstring, bitstring, bitstring, bitstring).
+event ClientAcceptSampling(bitstring, bitstring, bitstring).
+event ClientSend(bitstring, bitstring, bitstring).
+event ServerAccept(bitstring, bitstring, bitstring, bitstring, bitstring).
+
+(* 1. key secrecy for sessions of a client with the honest server *)
+query attacker(ts1).
+query attacker(ts2).
+(* 2. injective message authentication, both directions *)
+query sid: bitstring, n: bitstring, m: bitstring;
+  inj-event(ClientAccept(idS, sid, n, m)) ==> inj-event(ServerSend(idS, sid, n, m)).
+(* server accept: only for sessions whose hello came from an honest client
+   (the client is anonymous, so the attacker can be a client itself).  In the PQ models an
+   "honest client" is identified by BOTH shares (epk_c, ek_c) of its hello, not by epk_c
+   alone: with X25519 broken, epk_c alone no longer identifies a client (the attacker
+   reuses an honest epk_c with its own ek_c); see mutants/lite_pq_dhleak_epk_only.pv *)
+query sid: bitstring, m: bitstring, e: bitstring, ek: bitstring;
+  event(ServerAccept(idS, sid, m, e, ek)) && event(HonestEpk(e, ek)) ==> event(ClientSend(idS, sid, m)).
+(* 3. origin authenticity of s2c (sampling) messages *)
+query s: bitstring, o: bitstring, p: bitstring;
+  event(ClientAcceptSampling(s, o, p)) ==> (o = s && event(ServerSendSampling(s, p))) || s <> idS.
+query s: bitstring, o: bitstring, p: bitstring;
+  event(ClientAcceptSampling(s, o, p)) ==> o = s.
+(* 4. tier/offer agreement *)
+query t: bitstring, o: bitstring;
+  event(ClientFinish(idS, t, o)) ==> event(ServerChose(idS, t, o)).
+(* 5. new: KEM agreement (anti-downgrade): the KEM the client finishes with, for its own
+   offer, is what the server chose for that same offer *)
+query k: bitstring, o: bitstring;
+  event(ClientFinishKem(idS, k, o)) ==> event(ServerChoseKem(idS, k, o)).
+
+let Server() =
+  in(c, (nc: bitstring, epkc: bitstring, ekc: bitstring, offered: bitstring, koffer: bitstring));
+  let tier = choose(offered) in
+  let kem = choosekem(koffer) in
+  new ns: bitstring;
+  new xs: bitstring;
+  new r: bitstring;
+  let epks = exp(g, xs) in
+  let ss = kss(ekc, r) in
+  let ct = kct(ekc, r) in
+  let cert = sign((idS, pk(skS), caps), skI) in
+  let T = (nc, epkc, ekc, offered, tier, kem, ct, ns, epks, h(cert)) in
+  let sigs = sign(h(T), skS) in
+  event ServerChose(idS, tier, offered);
+  event ServerChoseKem(idS, kem, koffer);
+  out(c, (cert, tier, kem, ct, ns, epks, sigs));
+  let dh = exp(epkc, xs) in
+  let ikm = (ss, dh) in
+  let sid = h(T) in
+  let k1 = kc2s(ikm, (nc, ns, sid)) in
+  let k2 = ks2c(ikm, (nc, ns, sid)) in
+  ( !( in(c, m: bitstring);        (* normal response: no origin field *)
+       new n: bitstring;
+       event ServerSend(idS, sid, n, m);
+       out(c, (sid, s2c, n, m, mac(k2, (sid, s2c, n, m)))) )
+  | !( in(c, p: bitstring);        (* sampling/createMessage request: origin field *)
+       new n: bitstring;
+       event ServerSendSampling(idS, p);
+       out(c, (sid, s2c, n, p, idS, mac(k2, (sid, s2c, n, p, idS)))) )
+  | ( in(c, (sid2: bitstring, d: bitstring, n2: bitstring, m2: bitstring, t2: bitstring));
+       if sid2 = sid && d = c2s && t2 = mac(k1, (sid2, d, n2, m2)) then
+       event ServerAccept(idS, sid2, m2, epkc, ekc) ) ).
+
+let Client() =
+  in(c, (expected: bitstring, offered: bitstring, koffer: bitstring));
+  new nc: bitstring;
+  new xc: bitstring;
+  new dkc: bitstring;
+  let epkc = exp(g, xc) in
+  let ekc = kpk(dkc) in
+  event HonestEpk(epkc, ekc);
+  out(c, (nc, epkc, ekc, offered, koffer));
+  in(c, (cert: bitstring, tier: bitstring, kem: bitstring, ct: bitstring, ns: bitstring, epks: bitstring, sigs: bitstring));
+  let (=expected, pks: bitstring, cp: bitstring) = checksign(cert, pk(skI)) in
+  let T = (nc, epkc, ekc, offered, tier, kem, ct, ns, epks, h(cert)) in
+  if checksign(sigs, pks) = h(T) then
+  let dh = exp(epks, xc) in
+  let ss = kdec(dkc, ct) in
+  let ikm = (ss, dh) in
+  let sid = h(T) in
+  let k1 = kc2s(ikm, (nc, ns, sid)) in
+  let k2 = ks2c(ikm, (nc, ns, sid)) in
+  event ClientFinish(expected, tier, offered);
+  event ClientFinishKem(expected, kem, koffer);
+  ( ( if expected = idS then out(c, (senc(ts1, k1), senc(ts2, k2))) )
+  | !( in(c, m: bitstring);
+       new n: bitstring;
+       event ClientSend(expected, sid, m);
+       out(c, (sid, c2s, n, m, mac(k1, (sid, c2s, n, m)))) )
+  | ( in(c, (sid2: bitstring, d: bitstring, n2: bitstring, m2: bitstring, t2: bitstring));
+       if sid2 = sid && d = s2c && t2 = mac(k2, (sid2, d, n2, m2)) then
+       event ClientAccept(expected, sid2, n2, m2) )
+  | ( in(c, (sid2: bitstring, d: bitstring, n2: bitstring, p2: bitstring, o: bitstring, t2: bitstring));
+       if sid2 = sid && d = s2c && o = expected && t2 = mac(k2, (sid2, d, n2, p2, o)) then
+       event ClientAcceptSampling(expected, o, p2) ) ).
+
+(* compromised server idB: its key and issuer-signed cert are public *)
+let Compromised() =
+  new skB: bitstring;
+  out(c, (idB, skB, sign((idB, pk(skB), caps), skI))).
+
+process
+  out(c, (pk(skI), pk(skS)));
+  ( !Server() | !Client() | !Compromised() )

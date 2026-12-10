@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="672" height="300" viewBox="0 0 672 300" role="img" aria-labelledby="t d">
+  <title id="t">TMCP in Code Mode</title>
+  <desc id="d">Generated code runs in a sandbox and calls typed bindings. The supervisor holds the TMCP host and all keys, turns each binding call into one TMCP tools/call to a server, and asks the wallet for a step-up on a risky call.</desc>
+  <defs>
+    <marker id="ae" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2d3142"/></marker>
+  </defs>
+  <rect width="672" height="300" fill="#ffffff"/>
+  <text x="8" y="14" fill="#4b5563" font-size="9.5" font-family="sans-serif">The sandbox reaches a server only through the supervisor.</text>
+  <rect x="8" y="22" width="170" height="190" rx="8" fill="#f3f4f6" stroke="#4b5563" stroke-width="1"/>
+  <text x="16" y="38" fill="#2d3142" font-size="11" font-weight="600" font-family="sans-serif">Sandbox</text>
+  <rect x="20" y="50" width="146" height="62" rx="4" fill="#ffffff" stroke="#4b5563" stroke-width="1"/>
+  <text x="93" y="68" fill="#2d3142" font-size="9.5" font-weight="600" font-family="sans-serif" text-anchor="middle">generated code</text>
+  <text x="93" y="82" fill="#4b5563" font-size="9.5" font-family="sans-serif" text-anchor="middle">chains tool calls</text>
+  <text x="93" y="96" fill="#4b5563" font-size="9.5" font-family="sans-serif" text-anchor="middle">holds no key</text>
+  <rect x="20" y="124" width="146" height="76" rx="4" fill="#ffffff" stroke="#4b5563" stroke-width="1"/>
+  <text x="93" y="142" fill="#2d3142" font-size="9.5" font-weight="600" font-family="sans-serif" text-anchor="middle">typed stubs</text>
+  <text x="93" y="156" fill="#4b5563" font-size="9.5" font-family="sans-serif" text-anchor="middle">only from verified</text>
+  <text x="93" y="170" fill="#4b5563" font-size="9.5" font-family="sans-serif" text-anchor="middle">tool records (CM2)</text>
+  <text x="93" y="188" fill="#4b5563" font-size="9.5" font-family="sans-serif" text-anchor="middle">no direct network</text>
+  <rect x="200" y="22" width="270" height="190" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1.4"/>
+  <text x="208" y="38" fill="#2d3142" font-size="11" font-weight="600" font-family="sans-serif">Supervisor (CM1)</text>
+  <rect x="212" y="48" width="246" height="22" rx="4" fill="#ffffff" stroke="#4b5563" stroke-width="1"/>
+  <text x="335" y="63" fill="#2d3142" font-size="9.5" font-family="sans-serif" text-anchor="middle">bindings: one binding call = one tools/call</text>
+  <rect x="212" y="80" width="246" height="124" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="1"/>
+  <text x="335" y="97" fill="#2d3142" font-size="9.5" font-weight="600" font-family="sans-serif" text-anchor="middle">TMCP host</text>
+  <text x="335" y="113" fill="#2563eb" font-size="9.5" font-family="sans-serif" text-anchor="middle">session keys (hybrid KEM)</text>
+  <text x="335" y="127" fill="#2d3142" font-size="9.5" font-family="sans-serif" text-anchor="middle">MACs, records, pins</text>
+  <text x="335" y="141" fill="#2d3142" font-size="9.5" font-family="sans-serif" text-anchor="middle">policy point, label accumulation (CM3)</text>
+  <text x="335" y="155" fill="#b45309" font-size="9.5" font-family="sans-serif" text-anchor="middle">step-up request and check (CM4)</text>
+  <text x="335" y="173" fill="#4b5563" font-size="9.5" font-family="sans-serif" text-anchor="middle">labels of all results read so far</text>
+  <text x="335" y="187" fill="#4b5563" font-size="9.5" font-family="sans-serif" text-anchor="middle">go on every later call</text>
+  <rect x="494" y="22" width="170" height="190" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <text x="502" y="38" fill="#2d3142" font-size="11" font-weight="600" font-family="sans-serif">Servers</text>
+  <rect x="506" y="50" width="146" height="40" rx="4" fill="#ffffff" stroke="#4b5563" stroke-width="1"/>
+  <text x="579" y="68" fill="#2d3142" font-size="9.5" font-family="sans-serif" text-anchor="middle">server A</text>
+  <text x="579" y="82" fill="#4b5563" font-size="9.5" font-family="sans-serif" text-anchor="middle">TMCP session</text>
+  <rect x="506" y="100" width="146" height="40" rx="4" fill="#ffffff" stroke="#4b5563" stroke-width="1"/>
+  <text x="579" y="118" fill="#2d3142" font-size="9.5" font-family="sans-serif" text-anchor="middle">server B</text>
+  <text x="579" y="132" fill="#4b5563" font-size="9.5" font-family="sans-serif" text-anchor="middle">TMCP session</text>
+  <text x="579" y="164" fill="#4b5563" font-size="9.5" font-family="sans-serif" text-anchor="middle">server-side Code Mode:</text>
+  <text x="579" y="178" fill="#4b5563" font-size="9.5" font-family="sans-serif" text-anchor="middle">only execute is pinned (CM5)</text>
+  <line x1="166" y1="150" x2="211" y2="150" stroke="#2d3142" stroke-width="1.3" marker-end="url(#ae)"/>
+  <text x="188" y="144" fill="#2d3142" font-size="9.5" font-family="sans-serif" text-anchor="middle">call</text>
+  <line x1="459" y1="130" x2="505" y2="130" stroke="#2d3142" stroke-width="1.3" marker-end="url(#ae)"/>
+  <text x="482" y="124" fill="#2d3142" font-size="9.5" font-family="sans-serif" text-anchor="middle">MAC</text>
+  <rect x="200" y="238" width="270" height="52" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+  <text x="335" y="256" fill="#2d3142" font-size="11" font-weight="600" font-family="sans-serif" text-anchor="middle">User wallet</text>
+  <text x="335" y="272" fill="#2d3142" font-size="9.5" font-family="sans-serif" text-anchor="middle">signs the step-up for one tool and its arguments</text>
+  <text x="335" y="284" fill="#4b5563" font-size="9.5" font-family="sans-serif" text-anchor="middle">classical key (prototype: software key)</text>
+  <line x1="335" y1="213" x2="335" y2="237" stroke="#d97706" stroke-width="1.6" marker-end="url(#ae)"/>
+  <text x="344" y="229" fill="#b45309" font-size="9.5" font-family="sans-serif">step-up</text>
+  <rect x="494" y="238" width="10" height="10" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="510" y="247" fill="#2d3142" font-size="9.5" font-family="sans-serif">hybrid KEM keys</text>
+  <rect x="494" y="254" width="10" height="10" fill="#fef3c7" stroke="#d97706"/>
+  <text x="510" y="263" fill="#2d3142" font-size="9.5" font-family="sans-serif">wallet step-up</text>
+  <rect x="494" y="270" width="10" height="10" fill="#f3f4f6" stroke="#4b5563"/>
+  <text x="510" y="279" fill="#2d3142" font-size="9.5" font-family="sans-serif">as in TMCP v1</text>
+</svg>

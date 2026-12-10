@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Pay Once, Approve Once: Handshake-Only Post-Quantum Protection and Chain-Agnostic Wallet Step-Up for Agent Tool Calls"
+type: software
+authors:
+  - family-names: Tadepalli
+    given-names: Vijaya Krishna
+    affiliation: Buckleson
+repository-code: "https://github.com/vjk7989/TMCP-PQ-Wallet-Handshake"
+url: "https://www.buckleson.com"
+license: Apache-2.0
+version: "1.0.0"
+date-released: "2026-12-10"
+references:
+  - type: report
+    title: "TMCP: A Tiered Secure Model Context Protocol with a Quorum-Signed Ledger for Off-Path Trust"
+    authors:
+      - family-names: Tadepalli
+        given-names: Vijaya Krishna
+    doi: 10.5281/zenodo.25034023
+    year: 2026

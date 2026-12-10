@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 60804fa905d3643f708ee84496c538f992fd02747d137f147cb9716df0eb6e3c # shrinks to ops = [(2, 640, 50), (3, 690, 1), (2, 0, 1)]
+cc 8e901abb54dfd259b5d47373427dac6af8d1b717569246c5a49865522976764d # shrinks to ops = [(2, 1768, 44), (3, 1812, 1), (2, 1626, 187)]

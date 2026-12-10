@@ -1,0 +1,138 @@
+(* MUTANT stepup_no_chain: chain not signed (c1 and c2 share the wallet key)
+   EXPECT-FALSE: inj-event(ServerAcceptStepUp *)
+
+(* TMCP STEPUP model: stepup_no_chain: chain not signed (c1 and c2 share the wallet key)
+
+   Purpose: mutant.  Expected: a step-up signed for chain c1 is accepted by a session on chain c2.
+
+   Wallet step-up (spec-pq.md section 5.3, property P6 of section 9): a tools/call that needs
+   a step-up carries step-up = WSign(skW, (chain, sid, server, tool, args, nonce, exp)); the
+   server accepts only if the signature verifies under the user's registered wallet pk and the
+   signed fields equal its session values and the call.
+
+   Session: a MINIMAL session, NOT full_pq.pv.  Reason: the property rests only on the wallet
+   signature, so the handshake is replaced by its result: per server session a fresh sid and a
+   fresh c2s key k1, and the c2s MAC over (sid, c2s, nonce, call) as in the other models.
+   Proving the property over the minimal session is stronger than over the full handshake:
+   the strongest agent compromise is built in.  The agent is dishonest in every session: k1 is
+   published on c, the attacker builds every MAC and every call itself, so it also covers an
+   honest agent (whose messages the attacker could produce) and a compromised one.  The MAC is
+   therefore a formality here; the proof rests on the wallet signature, as the spec says.
+   Relation to the handshake: sid = H(T) is unique per handshake (proved in full_pq.pv); here
+   sid is a fresh name per session.
+
+   Signature and chains: the wallet signature is ONE abstract function wsign/wcheck for all
+   chains (EIP-712 on EVM, off-chain message on Solana); the chain id is a field of the signed
+   tuple, and two chains c1, c2 exist with the SAME wallet key.  The server requires the chain
+   ch of its session, chosen by the attacker (any term).  EIP-712 domain separation, Solana
+   message prefixes and the CAIP-2 encoding are abstracted into "the chain is in the tuple".
+   Wallet key: classical, never given to the attacker (the wallet is not broken).  The wallet
+   pk is the user's registered wallet key and public.
+   The wallet signs any tuple the attacker shows it (the attacker is the display); the user's
+   approval decision and wallet UI are not modelled.
+
+   Events: WalletSigned(pkW, chain, sid, tool, args, nonce) at the wallet when it signs;
+   ServerAcceptStepUp(pkW, chain, sid, tool, args, nonce) at the server on acceptance.
+   Query: inj-event(ServerAcceptStepUp(..)) ==> inj-event(WalletSigned(..)) with all six
+   fields identical.  Each server session accepts at most one call (non-replicated receiver,
+   as lite.pv), and each acceptance needs its own signing; a replay of one signed step-up in
+   another session fails on sid.
+
+   NOT modelled: exp and the time window (exp is a signed field, never compared to a clock);
+   the nonce cache beyond injectivity (a nonce seen twice in one session is not modelled, one
+   call per session); the server field is signed and checked but is not in the events (a
+   cross-server replay is not asked); EIP-712 / Solana / CAIP-122 encodings; wallet UI;
+   EIP-1271 contract-wallet chain state; the needs_stepup policy decision; the delegation and
+   ctx of FULL (full_pq.pv); several wallet keys per user; a wallet key compromise.
+*)
+
+free c: channel.
+free c2s, c1, c2: bitstring.           (* c1, c2: two chains served with the same wallet key *)
+free skW: bitstring [private].         (* the user's wallet key: never given to the attacker *)
+
+fun h(bitstring): bitstring.
+fun mac(bitstring, bitstring): bitstring.
+fun wpk(bitstring): bitstring.
+fun wsign(bitstring, bitstring): bitstring.
+fun wcheck(bitstring, bitstring): bitstring
+  reduc forall m: bitstring, k: bitstring; wcheck(wsign(m, k), wpk(k)) = m.
+
+event WalletSigned(bitstring, bitstring, bitstring, bitstring, bitstring, bitstring, bitstring).
+event ServerAcceptStepUp(bitstring, bitstring, bitstring, bitstring, bitstring, bitstring, bitstring).
+event ServerAcceptStepUp2(bitstring, bitstring, bitstring, bitstring, bitstring, bitstring, bitstring).
+event CallAccepted1(bitstring, bitstring, bitstring).   (* (sid, batch, (tool, args, nonce)) *)
+event CallAccepted2(bitstring, bitstring, bitstring).
+
+(* P6: a step-up the server accepts was signed by the wallet for exactly this chain, session,
+   server, tool, args and nonce, and each acceptance has its own signing (injective) *)
+query pkw: bitstring, ch: bitstring, sid: bitstring, srv: bitstring, tool: bitstring, args: bitstring, nonce: bitstring;
+  inj-event(ServerAcceptStepUp(pkw, ch, sid, srv, tool, args, nonce))
+    ==> inj-event(WalletSigned(pkw, ch, sid, srv, tool, args, nonce)).
+
+query pkw: bitstring, ch: bitstring, sid: bitstring, srv: bitstring, tool: bitstring, args: bitstring, nonce: bitstring;
+  inj-event(ServerAcceptStepUp2(pkw, ch, sid, srv, tool, args, nonce))
+    ==> inj-event(WalletSigned(pkw, ch, sid, srv, tool, args, nonce)).
+
+(* per-session nonce cache: within one batch (one session, two calls) the same (tool, args,
+   nonce) is never accepted at both slots; the batch is part of both events, so both events
+   come from the same input *)
+query sid: bitstring, bt: bitstring, x: bitstring;
+  event(CallAccepted1(sid, bt, x)) && event(CallAccepted2(sid, bt, x)) ==> false.
+
+(* The wallet signs whatever it is shown (the attacker is the display): wallet UI and the
+   user's approval decision are not modelled.  The chain is part of the signed tuple. *)
+let User() =
+  !( in(c, (ch: bitstring, sid: bitstring, srv: bitstring, tool: bitstring, args: bitstring, nonce: bitstring, ex: bitstring));
+     event WalletSigned(wpk(skW), ch, sid, srv, tool, args, nonce);
+     out(c, wsign((sid, srv, tool, args, nonce, ex), skW)) ).
+
+(* One server session of a replicated server process.  ch is the chain and srv the server
+   identity this session requires, both chosen by the attacker (any terms, in particular c1, c2
+   and any two distinct server ids): every session uses the SAME wallet key, so a step-up
+   signed for one server is a real candidate for replay at another.  The agent is dishonest:
+   the attacker holds the session key k1, so it builds every MAC itself.
+
+   Nonce cache: the receiver takes TWO calls of its session as ONE input (a pair of call
+   frames chosen by the attacker, which may be identical copies: a replay).  The cache is the
+   set of step-up nonces accepted so far in this session, kept in the process: call1 is checked
+   against the empty cache; call2 must carry a nonce different from the nonce of the accepted
+   call1.  A rejected or invalid call changes nothing, so only the accepted calls matter: a
+   session with one accepted call is the case where call2 is invalid, and every sequence of
+   accepted calls is a batch.  Two calls are the minimal replay (one signed step-up used
+   twice); a longer sequence contains a pair, and checking call k against all earlier nonces
+   only adds conditions.
+   Why one input and not a table or sequential inputs: both natural encodings were tried
+   and do not work in ProVerif 2.05.  (a) A table of (sid, nonce) with "get .. in 0 else
+   insert .." in a replicated receiver: the injective query is "is false" with a real trace:
+   get and insert are two steps, not atomic (two instances both find the entry absent, both
+   insert, both accept the same signed step-up); ProVerif has no atomic test-and-set (a lock
+   on a private channel gives "cannot be proved": its facts are persistent).  (b) Sequential
+   inputs (call2 read in a continuation of call1): "cannot be proved", because the Horn clauses
+   treat every input as a fresh message, so the nonce kept for call2's check may come from
+   another call1 input.  One input carrying both calls ties the cache to the calls it
+   protects; the events CallAccepted1/2 carry the whole batch so that the cache query refers
+   to one input.  The real cache (a mutex-guarded set per session) is atomic; the model
+   assumes that. *)
+let Server() =
+  in(c, (ch: bitstring, srv: bitstring));
+  new sid: bitstring;
+  new k1: bitstring;
+  out(c, (sid, k1));
+  in(c, (sid1: bitstring, n1: bitstring, tool1: bitstring, args1: bitstring, nonce1: bitstring, ex1: bitstring, sw1: bitstring, t1: bitstring,
+         sid2: bitstring, n2: bitstring, tool2: bitstring, args2: bitstring, nonce2: bitstring, ex2: bitstring, sw2: bitstring, t2: bitstring));
+  let bt = (sid1, n1, tool1, args1, nonce1, ex1, sw1, t1, sid2, n2, tool2, args2, nonce2, ex2, sw2, t2) in
+  if sid1 = sid && t1 = mac(k1, (sid1, c2s, n1, (tool1, args1, nonce1, ex1, sw1))) then
+  let m1 = wcheck(sw1, wpk(skW)) in
+  if m1 = (sid, srv, tool1, args1, nonce1, ex1) then
+  event ServerAcceptStepUp(wpk(skW), ch, sid, srv, tool1, args1, nonce1);
+  event CallAccepted1(sid, bt, (tool1, args1, nonce1));
+  if sid2 = sid && t2 = mac(k1, (sid2, c2s, n2, (tool2, args2, nonce2, ex2, sw2))) then
+  let m2 = wcheck(sw2, wpk(skW)) in
+  if m2 = (sid, srv, tool2, args2, nonce2, ex2) then
+  if nonce2 <> nonce1 then       (* the per-session nonce cache *)
+  event ServerAcceptStepUp2(wpk(skW), ch, sid, srv, tool2, args2, nonce2);
+  event CallAccepted2(sid, bt, (tool2, args2, nonce2)).
+
+process
+  out(c, wpk(skW));       (* the wallet pk is the user's registered wallet key: public *)
+  ( User() | !Server() )

@@ -1,0 +1,175 @@
+% Reads the CSV files of paper/data. Every number in a table or a figure of Section V comes from here,
+% so no number is typed twice.
+%
+% handshake_bytes.csv -> \hsb{tier}{config}{message}   (bytes of one handshake message)
+% records.csv         -> \recb{record}{alg}{n}         (bytes; n is - for a single record)
+% msg_overhead_pq.csv -> \ovm{bench}, \ove{bench}, \ovl{bench}, \ovh{bench}  (median, half CI width, CI low, CI high; microseconds)
+% pq_cost.csv         -> \ovm{bench}, \ove{bench}      (same macros, bench = pq_cost/<name>)
+\pgfplotstableread[col sep=comma]{data/handshake_bytes.csv}\hsdata
+\pgfplotstablegetrowsof{\hsdata}
+\pgfmathtruncatemacro\hslast{\pgfplotsretval-1}
+\foreach \i in {0,...,\hslast}{%
+  \pgfplotstablegetelem{\i}{tier}\of\hsdata\edef\hsT{\pgfplotsretval}%
+  \pgfplotstablegetelem{\i}{config}\of\hsdata\edef\hsC{\pgfplotsretval}%
+  \pgfplotstablegetelem{\i}{message}\of\hsdata\edef\hsM{\pgfplotsretval}%
+  \pgfplotstablegetelem{\i}{bytes}\of\hsdata
+  \expandafter\xdef\csname hs:\hsT:\hsC:\hsM\endcsname{\pgfplotsretval}}
+\newcommand{\hsb}[3]{\csname hs:#1:#2:#3\endcsname}
+
+\pgfplotstableread[col sep=comma]{data/records.csv}\recdata
+\pgfplotstablegetrowsof{\recdata}
+\pgfmathtruncatemacro\reclast{\pgfplotsretval-1}
+\foreach \i in {0,...,\reclast}{%
+  \pgfplotstablegetelem{\i}{record}\of\recdata\edef\recR{\pgfplotsretval}%
+  \pgfplotstablegetelem{\i}{alg}\of\recdata\edef\recA{\pgfplotsretval}%
+  \pgfplotstablegetelem{\i}{n}\of\recdata\edef\recN{\pgfplotsretval}%
+  \pgfplotstablegetelem{\i}{bytes}\of\recdata
+  \expandafter\xdef\csname rec:\recR:\recA:\recN\endcsname{\pgfplotsretval}}
+\newcommand{\recb}[3]{\csname rec:#1:#2:#3\endcsname}
+
+% Timing files: one macro per bench; a time in ns becomes a time in microseconds.
+\newcommand{\loadtimes}[1]{%
+  \pgfplotstableread[col sep=comma]{#1}\tmdata
+  \pgfplotstablegetrowsof{\tmdata}
+  \pgfmathtruncatemacro\tmlast{\pgfplotsretval-1}
+  \foreach \i in {0,...,\tmlast}{%
+    \pgfplotstablegetelem{\i}{bench}\of\tmdata\edef\tmB{\pgfplotsretval}%
+    \pgfplotstablegetelem{\i}{median_ns}\of\tmdata\edef\tmM{\pgfplotsretval}%
+    \pgfplotstablegetelem{\i}{ci_low_ns}\of\tmdata\edef\tmL{\pgfplotsretval}%
+    \pgfplotstablegetelem{\i}{ci_high_ns}\of\tmdata\edef\tmH{\pgfplotsretval}%
+    {\pgfkeys{/pgf/fpu,/pgf/fpu/output format=fixed}%
+     \pgfmathparse{\tmM/1000}\global\expandafter\let\csname ovm:\tmB\endcsname\pgfmathresult
+     \pgfmathparse{(\tmH-\tmL)/2000}\global\expandafter\let\csname ove:\tmB\endcsname\pgfmathresult
+     \pgfmathparse{\tmL/1000}\global\expandafter\let\csname ovl:\tmB\endcsname\pgfmathresult
+     \pgfmathparse{\tmH/1000}\global\expandafter\let\csname ovh:\tmB\endcsname\pgfmathresult}}}
+\newcommand{\ovm}[1]{\csname ovm:#1\endcsname}
+\newcommand{\ove}[1]{\csname ove:#1\endcsname}
+\newcommand{\ovl}[1]{\csname ovl:#1\endcsname}
+\newcommand{\ovh}[1]{\csname ovh:#1\endcsname}
+% Text forms, rounded: \tm[p]{bench} median, \tme[p]{bench} half CI width, \tmd[p]{a}{b} median(a)-median(b),
+% \tml[p]{bench} and \tmh[p]{bench} the low and high end of the 95 % CI, \tmq[p]{a}{b} median(a)/median(b), all in microseconds except the ratio; p = digits after the point (default 1).
+\NewDocumentCommand\tm{O{1} m}{\pgfmathprintnumber[fixed,precision=#1,zerofill]{\ovm{#2}}}
+\NewDocumentCommand\tml{O{1} m}{\pgfmathprintnumber[fixed,precision=#1,zerofill]{\ovl{#2}}}
+\NewDocumentCommand\tmh{O{1} m}{\pgfmathprintnumber[fixed,precision=#1,zerofill]{\ovh{#2}}}
+\NewDocumentCommand\tme{O{1} m}{\pgfmathprintnumber[fixed,precision=#1,zerofill]{\ove{#2}}}
+\NewDocumentCommand\tmd{O{1} m m}{{\pgfkeys{/pgf/fpu,/pgf/fpu/output format=fixed}\pgfmathparse{\ovm{#2}-\ovm{#3}}\pgfmathprintnumber[fixed,precision=#1,zerofill]{\pgfmathresult}}}
+\NewDocumentCommand\tmq{O{1} m m}{{\pgfkeys{/pgf/fpu,/pgf/fpu/output format=fixed}\pgfmathparse{\ovm{#2}/\ovm{#3}}\pgfmathprintnumber[fixed,precision=#1,zerofill]{\pgfmathresult}}}
+% \tmov{a}{b}: yes if the 95 % CIs of the two benches overlap, else no.
+\NewDocumentCommand\tmov{m m}{{\pgfkeys{/pgf/fpu,/pgf/fpu/output format=fixed}\pgfmathparse{and(\ovl{#1}<=\ovh{#2},\ovl{#2}<=\ovh{#1})?1:0}\ifdim\pgfmathresult pt>0pt yes\else no\fi}}
+\IfFileExists{data/msg_overhead_pq.csv}{\loadtimes{data/msg_overhead_pq.csv}}{}
+\IfFileExists{data/pq_cost.csv}{\loadtimes{data/pq_cost.csv}}{}
+
+% Derived byte counts used in the text of Section V (tables use \hsb and \recb directly).
+\newcommand{\hstotl}[1]{\numexpr\hsb{lite}{#1}{hello}+\hsb{lite}{#1}{server_hello}\relax}
+\newcommand{\hstotf}[1]{\numexpr\hsb{full}{#1}{hello}+\hsb{full}{#1}{server_hello}+\hsb{full}{#1}{finish}\relax}
+\newcommand{\dKemLH}{\the\numexpr\hsb{lite}{hybrid_kem}{hello}-\hsb{lite}{classical}{hello}\relax}
+\newcommand{\dKemLR}{\the\numexpr\hsb{lite}{hybrid_kem}{server_hello}-\hsb{lite}{classical}{server_hello}\relax}
+\newcommand{\dKemHelloMeta}{\the\numexpr\dKemLH-2368\relax}% 2368 = 2 x 1184, the hex of ek
+\newcommand{\dKemReplyMeta}{\the\numexpr\dKemLR-2176\relax}% 2176 = 2 x 1088, the hex of ct
+\newcommand{\dKemTotL}{\the\numexpr\hstotl{hybrid_kem}-\hstotl{classical}\relax}
+\newcommand{\dKemTotF}{\the\numexpr\hstotf{hybrid_kem}-\hstotf{classical}\relax}
+\newcommand{\dKemMetaTot}{\the\numexpr\dKemTotL-4544\relax}% 4544 = 2 x 2272
+\newcommand{\dSigTotL}{\the\numexpr\hstotl{hybrid_kem_composite}-\hstotl{hybrid_kem}\relax}
+\newcommand{\dSigTotF}{\the\numexpr\hstotf{hybrid_kem_composite}-\hstotf{hybrid_kem}\relax}
+\newcommand{\dSigFin}{\the\numexpr\hsb{full}{hybrid_kem_composite}{finish}-\hsb{full}{hybrid_kem}{finish}\relax}
+\newcommand{\dCert}{\the\numexpr\recb{capability_cert}{mldsa65-ed25519}{-}-\recb{capability_cert}{ed25519}{-}\relax}
+\newcommand{\dCertMeta}{\the\numexpr\dCert-3904-6618\relax}% 3904 = 2 x 1952 (pk), 6618 = 2 x 3309 (sig)
+\newcommand{\dTool}{\the\numexpr\recb{tool_record}{mldsa65-ed25519}{-}-\recb{tool_record}{ed25519}{-}\relax}
+\newcommand{\dVotes}[1]{\the\numexpr\recb{block_votes_signature_bytes}{mldsa65-ed25519}{#1}-\recb{block_votes_signature_bytes}{ed25519}{#1}\relax}
+
+% \tmcpcsvrows{file}{col1,col2,...}: typesets the named columns of a CSV file as the rows of a tabular.
+% The first line is the header. A cell may hold commas inside double quotes. The text of a cell
+% is read as characters, so _ & # % in a cell print as they are.
+\ExplSyntaxOn
+\seq_new:N \g__tmcp_hdr_seq
+\seq_new:N \l__tmcp_row_seq
+\tl_new:N \l__tmcp_cell_tl
+\tl_new:N \l__tmcp_out_tl
+\tl_new:N \g__tmcp_rows_tl
+\bool_new:N \l__tmcp_quote_bool
+\bool_new:N \l__tmcp_pending_bool
+\bool_new:N \l__tmcp_first_bool
+\int_new:N \g__tmcp_line_int
+\int_new:N \l__tmcp_col_int
+\ior_new:N \g__tmcp_ior
+\cs_new_protected:Npn \__tmcp_split:n #1
+  {
+    \seq_clear:N \l__tmcp_row_seq
+    \tl_clear:N \l__tmcp_cell_tl
+    \bool_set_false:N \l__tmcp_quote_bool
+    \bool_set_false:N \l__tmcp_pending_bool
+    \str_map_inline:nn {#1}
+      {
+        \int_compare:nNnF { `##1 } = { 13 }% a CRLF line ends with a carriage return: skip it
+         {
+        \str_case:nnF {##1}
+          {
+            { " }
+              {% a doubled quote inside a quoted cell is one literal quote
+                \bool_if:NTF \l__tmcp_pending_bool
+                  {
+                    \tl_put_right:Nn \l__tmcp_cell_tl { " }
+                    \bool_set_true:N \l__tmcp_quote_bool
+                    \bool_set_false:N \l__tmcp_pending_bool
+                  }
+                  {
+                    \bool_if:NTF \l__tmcp_quote_bool
+                      {
+                        \bool_set_false:N \l__tmcp_quote_bool
+                        \bool_set_true:N \l__tmcp_pending_bool
+                      }
+                      { \bool_set_true:N \l__tmcp_quote_bool }
+                  }
+              }
+            { , }
+              {
+                \bool_if:NTF \l__tmcp_quote_bool
+                  { \tl_put_right:Nn \l__tmcp_cell_tl { , } }
+                  {
+                    \seq_put_right:NV \l__tmcp_row_seq \l__tmcp_cell_tl
+                    \tl_clear:N \l__tmcp_cell_tl
+                  }
+              }
+          }
+          { \tl_put_right:Nn \l__tmcp_cell_tl {##1} }
+         }
+        \str_if_eq:nnF {##1} { " } { \bool_set_false:N \l__tmcp_pending_bool }
+      }
+    \seq_put_right:NV \l__tmcp_row_seq \l__tmcp_cell_tl
+  }
+\cs_new_protected:Npn \__tmcp_find:n #1
+  {
+    \int_zero:N \l__tmcp_col_int
+    \seq_map_indexed_inline:Nn \g__tmcp_hdr_seq
+      { \str_if_eq:nnT {##2} {#1} { \int_set:Nn \l__tmcp_col_int {##1} } }
+  }
+\NewDocumentCommand \tmcpcsvrows { m m }
+  {
+    \int_gzero:N \g__tmcp_line_int
+    \tl_gclear:N \g__tmcp_rows_tl
+    \ior_open:Nn \g__tmcp_ior {#1}
+    \ior_str_map_inline:Nn \g__tmcp_ior
+      {
+        \__tmcp_split:n {##1}
+        \int_gincr:N \g__tmcp_line_int
+        \int_compare:nNnTF \g__tmcp_line_int = 1
+          { \seq_gset_eq:NN \g__tmcp_hdr_seq \l__tmcp_row_seq }
+          {
+            \tl_clear:N \l__tmcp_out_tl
+            \bool_set_true:N \l__tmcp_first_bool
+            \clist_map_inline:nn {#2}
+              {
+                \__tmcp_find:n {####1}
+                \bool_if:NTF \l__tmcp_first_bool
+                  { \bool_set_false:N \l__tmcp_first_bool }
+                  { \tl_put_right:Nn \l__tmcp_out_tl { & } }
+                \tl_put_right:Nx \l__tmcp_out_tl { \seq_item:Nn \l__tmcp_row_seq { \l__tmcp_col_int } }
+              }
+            \tl_gput_right:NV \g__tmcp_rows_tl \l__tmcp_out_tl
+            \tl_gput_right:Nn \g__tmcp_rows_tl { \\ }
+          }
+      }
+    \ior_close:N \g__tmcp_ior
+    \tl_use:N \g__tmcp_rows_tl
+  }
+\ExplSyntaxOff

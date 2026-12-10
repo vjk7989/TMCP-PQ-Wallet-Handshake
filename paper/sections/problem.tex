@@ -1,0 +1,78 @@
+\section{Problem and Threat Model}\label{sec:problem}
+TMCP v1~\vcite{} is a secure variant of MCP with two tiers, LITE and FULL, in one wire format.
+It builds on the MCP specification of version 2025-11-25~\cite{mcpspec}.
+
+After the handshake, every message carries an HMAC-SHA256 tag under a 256-bit key, with one key for each direction.
+The handshake uses ephemeral X25519, and a certificate key signs the server reply.
+FULL adds user, agent and server identity, a one-hop delegation token and a policy point.
+TMCP-PQ changes the handshake, the certificate signatures and the call approval.
+It leaves the per-message path as it is.
+It reuses the v1 certificates, the v1 ProVerif models and the v1 attack suite~\vcite{}.
+
+We use these terms.
+A \emph{hybrid KEM} is X25519 with ML-KEM-768.
+ML-KEM is the key-encapsulation mechanism of FIPS~203~\cite{fips203}.
+FIPS~203 \S8 places ML-KEM-768 in security category 3~\cite{fips203}, and FIPS~204 \S4 places ML-DSA-65 in category 3~\cite{fips204}.
+
+A \emph{composite signature} is ML-DSA-65~\cite{fips204} with Ed25519, as in RFC~10073~\cite{rfc10073}.
+The \emph{hybrid configuration} is the hybrid KEM with Ed25519 certificates, which is the default.
+The \emph{full PQ configuration} is the hybrid KEM with composite keys (\texttt{mldsa65-ed25519}) on every certificate key from the trust anchor down.
+
+A \emph{certificate key} is a key that a certificate binds to a subject: the server, agent, user, CA or registry key.
+A \emph{step-up} is a wallet signature over one \texttt{tmcp1/stepup} body.
+A \emph{run} is one execution of generated code in Code Mode.
+A \emph{KEM pin} is the strongest KEM that the client has seen for a server.
+
+The attacker is a network attacker who can read, change, drop and replay messages.
+It controls the model output, the generated code, the tool descriptions and results of other servers, and the network.
+
+We trust five parts.
+The first is the TMCP host, which runs in the supervisor in Code Mode.
+The second is the wallet.
+The third is the CA or registry key, the trust anchor of every certificate.
+The fourth is the RPC endpoint that answers an EIP-1271 check.
+The fifth is the isolation of the Code Mode sandbox, which we do not test.
+
+The host builds the step-up body, attaches the taint labels and decides what the user sees outside the wallet.
+We do not cover a compromised part of this trusted base.
+We list seven threats.
+
+\begin{itemize}
+\item \textbf{T1, quantum break of X25519 from a recorded handshake.} TMCP does not encrypt payloads, because TLS does. So a recorded session holds no payload to decrypt later. The loss is the MAC keys.
+
+Suppose an attacker was passive at the handshake and breaks X25519 in time.
+Then it can forge MACed messages in a live session without a forged Ed25519 signature.
+This attacker sees the handshake in the clear at a gateway that ends TLS, on a local transport or on a classical TLS link.
+With a hybrid group such as X25519MLKEM768 in the TLS layer below~\cite{rfc10024}, a passive recorder sees no \texttt{epk\_c} and no \texttt{epk\_s}.
+We therefore do not argue from harvest-now-decrypt-later for payload secrecy.
+A MAC transcript is no evidence for a third party, because both peers hold both keys.
+
+\item \textbf{T2, classical break of one KEM part.} The session keys must stay secret if X25519 or ML-KEM alone fails.
+
+\item \textbf{T3, offline recovery of long-term Ed25519 keys.} The capability, CA, registry, agent and user keys are long-term and public before a session starts. A quantum attacker can recover them offline, once. With them it forges \texttt{sig\_s} and \texttt{sig\_c} and sits in the middle of every later session, whatever the KEM is. The KEM pin does not help, because the attacker runs ML-KEM itself. NIST IR~8547 \S4.1.1 and Table~2 deprecate EdDSA after 2030 and disallow it after 2035~\cite{ir8547}.
+
+So the hybrid configuration protects the session keys only against an attacker that is passive in the handshake and breaks X25519 during the session (T1).
+Against an attacker that has both broken X25519 and recovered the Ed25519 keys, a session needs the full PQ configuration.
+In it, a certificate follows the algorithm of its issuer.
+So the CA or registry key, the capability certificate and, in FULL, the agent and user certificates are all composite.
+Evidence keys stay Ed25519 by design: audit entries, ledger votes, tree heads and revocations.
+A quantum attacker that recovers these keys can forge these objects later, and they lose their evidential value (\S\ref{sec:limitations}).
+
+\item \textbf{T4, KEM downgrade.} An attacker strips the hybrid offer, or someone talks an agent into a classical configuration. Removal of a hybrid key exchange causes no functional failure. An agent followed a planted note to a downgrade in 40 of 40 episodes~\cite{nothingbreaks2026}.
+
+\item \textbf{T5, agent misuse of a valid delegation.} The model, or a prompt injection, makes a risky call that the user did not intend.
+
+\item \textbf{T6, step-up replay.} The attacker reuses a step-up across sessions, calls, chains or encodings.
+
+\item \textbf{T7, chained calls in Code Mode.} Generated code passes data between tool calls, and the host does not see that flow.
+\end{itemize}
+
+We do not cover wallet key theft, malware on the user device, a malicious wallet interface or a compromised host.
+The text that the wallet shows holds the arguments of a call only as a hash prefix, so the user signs the arguments blind.
+The approval is consent to a tool call.
+It does not check that the arguments are the intended ones (\S\ref{sec:design}).
+
+We do not measure users.
+We do not cover quantum attacks on the secp256k1 and Ed25519 wallet keys, so the step-up is a classical factor and adds no post-quantum security.
+We do not cover semantic attacks, where a permitted call has a harmful meaning that no check on bytes can see.
+We do not cover a registered publisher that signs a poisoned tool description (\S\ref{sec:limitations}).

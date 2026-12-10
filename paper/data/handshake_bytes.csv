@@ -1,0 +1,16 @@
+tier,config,message,bytes
+lite,classical,hello,147
+lite,classical,server_hello,901
+full,classical,hello,1075
+full,classical,server_hello,1245
+full,classical,finish,375
+lite,hybrid_kem,hello,2560
+lite,hybrid_kem,server_hello,3109
+full,hybrid_kem,hello,3488
+full,hybrid_kem,server_hello,3453
+full,hybrid_kem,finish,375
+lite,hybrid_kem_composite,hello,2560
+lite,hybrid_kem_composite,server_hello,26891
+full,hybrid_kem_composite,hello,31198
+full,hybrid_kem_composite,server_hello,37781
+full,hybrid_kem_composite,finish,6993
